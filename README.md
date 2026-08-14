@@ -81,12 +81,6 @@ git clone <url-repository>
 cd "SAI"
 ```
 
-Jika sudah punya folder project, cukup buka folder tersebut di PowerShell:
-
-```powershell
-cd "D:\Coding\Jalin\SAI"
-```
-
 Struktur penting:
 
 ```
