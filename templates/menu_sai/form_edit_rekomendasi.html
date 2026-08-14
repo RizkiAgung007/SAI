@@ -1,0 +1,314 @@
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+<script type="text/javascript">
+    //CP Scoop
+    $(function(){
+        $('#departement_cp').on('change', function (e) { 
+
+            e.preventDefault()
+            $('#unit_cp').empty()
+            load_unit_cp()
+            
+        })
+    })
+    function load_unit_cp() {
+        $.getJSON('/get_unit', {
+            alias : $('#departement_cp').find(':selected').val()
+        }, function(data) {
+            var opt = $('<option/>');
+            opt.attr('value', this.nama_unit).text('-- Unit --');
+            opt.prop('disabled', true);
+            opt.prop('selected', true);
+            $('#unit_cp').append(opt);
+
+            $(data).each(function(){
+                var option = $('<option />');
+                option.attr('value', this.nama_unit).text(this.nama_unit);
+                
+                $('#unit_cp').append(option);
+            })
+
+            $('#unit_cp').prop('disabled', false)
+        })
+    }
+
+    // CAP Scoop
+    $(function(){
+        $('#departement_cap').on('change', function (e) { 
+
+            e.preventDefault()
+            $('#unit_cap').empty()
+            load_unit_cap()
+            
+        })
+    })
+    function load_unit_cap() {
+        $.getJSON('/get_unit', {
+            alias : $('#departement_cap').find(':selected').val()
+        }, function(data) {
+            var opt = $('<option/>');
+            opt.attr('value', this.nama_unit).text('-- Unit --');
+            opt.prop('disabled', true);
+            opt.prop('selected', true);
+            $('#unit_cap').append(opt);
+
+            $(data).each(function(){
+                var option = $('<option />');
+                option.attr('value', this.nama_unit).text(this.nama_unit);
+                
+                $('#unit_cap').append(option);
+            })
+
+            $('#unit_cap').prop('disabled', false)
+        })
+    }
+
+
+    //Load the unit first CP Scoop
+    function set_load_unit_cp(departement_cp, set_unit_cp) {
+        $.getJSON('/get_unit', {
+            alias : departement_cp
+        }, function(data) {
+            var opt = $('<option/>');
+            opt.attr('value', this.nama_unit).text('-- Unit --');
+            opt.prop('disabled', true);
+            opt.prop('selected', true);
+            $('#unit_cp').append(opt);
+
+            $(data).each(function(){
+                var option = $('<option />');
+                option.attr('value', this.nama_unit).text(this.nama_unit);
+                
+                $('#unit_cp').append(option);
+            })
+
+            $('#unit_cp').prop('disabled', false)
+        })
+        
+        setTimeout(() => {
+            set_unit_cp()
+        }, 1000);
+    }
+
+    //Load the unit first CAP Scoop
+    function set_load_unit_cap(departement_cap, set_unit_cap) {
+        $.getJSON('/get_unit', {
+            alias : departement_cap
+        }, function(data) {
+            var opt = $('<option/>');
+            opt.attr('value', this.nama_unit).text('-- Unit --');
+            opt.prop('disabled', true);
+            opt.prop('selected', true);
+            $('#unit_cap').append(opt);
+
+            $(data).each(function(){
+                var option = $('<option />');
+                option.attr('value', this.nama_unit).text(this.nama_unit);
+                
+                $('#unit_cap').append(option);
+            })
+
+            $('#unit_cap').prop('disabled', false)
+            console.log("Set Unit CAP")
+        })
+        
+        setTimeout(() => {
+            set_unit_cap()
+        }, 1000);
+    }
+    
+
+
+</script>
+
+{% extends "layout.html" %}
+{% block title %} JOSUA - Form edit Rekomendasi {% endblock %}
+
+{% block content %}
+<main id="main" class="main">
+
+  <div class="pagetitle">
+    <h1>Form edit Rekomendasi</h1>
+    <nav>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/dashboard">Home</a></li>
+        <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+        <li class="breadcrumb-item active"><a href="#"></a>Form edit Rekomendasi</li>
+      </ol>
+    </nav>
+  </div>
+
+    <form action="/edit_rekomendasi" method="POST" enctype="multipart/form-data">
+        <section class="section">
+            <div class="container-fluid">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Form edit Rekomendasi</h5>
+                                <div class="row mb-3">
+
+                                    <input type="text" value="{{rekomendasi[0][0]}}" name="id_rekomendasi" hidden>
+                                    <input type="text" value="{{rekomendasi[0][12]}}" name="id_draft" hidden>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="">Rekomendasi</label>
+                                        <div>
+                                            <input type="text" class="form-control" id="floatingName" value="{{rekomendasi[0][1]}}" name="rekomendasi" placeholder="Rekomendasi" required>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <div class="row mb-3">
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="">Correction Plan (CP)</label>
+                                        <div class="">
+                                            <input type="text" class="form-control" id="floatingName" value="{{rekomendasi[0][2]}}" name="correction_plan" placeholder="Correction Plan">
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="">Corrective Action Plan (CAP)</label>
+                                        <div class="">
+                                            <input type="text" class="form-control" id="floatingName" value="{{rekomendasi[0][7]}}" name="corrective_action_plan" placeholder="Corrective Action Plan">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row mb-3">
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="">Target Date (CP)</label>
+                                        <div class="">
+                                            <input type="date" class="form-control" id="target_date_cp" value="{{rekomendasi[0][3]}}" name="target_date_cp" placeholder="Target Date (CP)">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6 mb-3">
+                                        <label for="">Target Date (CAP)</label>
+                                        <div class="">
+                                            <input type="date" class="form-control" id="target_date_cap" value="{{rekomendasi[0][8]}}" name="target_date_cap" placeholder="Target Date (CAP)">
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <div class="row mb-3">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="">Penanggung Jawab (CP)</label>
+                                        <input type="text" name="get_dept" id="get_dept" value="{{rekomendasi[0][6]}}" hidden>
+                                        <div class="row">
+                                            <div class="col-6">
+                                                <select name="departement_cp" id="departement_cp" class="form-select">
+                                                    <option value="" selected disabled>Dept</option>
+                                                    {% for dep in dept %}
+                                                    <option value="{{dep[2]}}">{{dep[2]}}-{{dep[1]}}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <div class="col-6">
+                                                <select name="unit_cp" id="unit_cp" class="form-select">
+                                                    <option value="" selected disabled>Unit</option>
+                                                    
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="">Penanggung Jawab (CAP)</label>
+                                        <input type="text" name="get_dept" id="get_dept" value="{{rekomendasi[0][6]}}" hidden>
+                                        <div class="row">
+                                            <div class="col-6">
+                                                <select name="departement_cap" id="departement_cap" class="form-select">
+                                                    <option value="" selected disabled>Dept</option>
+                                                    {% for dep in dept %}
+                                                    <option value="{{dep[2]}}">{{dep[2]}}-{{dep[1]}}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <div class="col-6">
+                                                <select name="unit_cap" id="unit_cap" class="form-select">
+                                                    <option value="" selected disabled>Unit</option>
+                                                    
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="status">Status (CP)</label>
+                                        <select class="form-select" placeholder="Status (CP)" name="status_cp" id="status_cp">
+                                            <option value="" selected disabled>-- Status --</option>
+                                            <option value="Proses">Proses</option>
+                                            <option value="Selesai">Selesai</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="status">Status (CAP)</label>
+                                        <select class="form-select" placeholder="Status (CAP)" name="status_cap" id="status_cap">
+                                            <option value="" selected disabled>-- Status --</option>
+                                            <option value="Proses">Proses</option>
+                                            <option value="Selesai">Selesai</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-between">
+                                    <a class="btn btn-danger" href="/form_draft_temuan?id_draft={{id_draft}}">back</a>
+                                    <button class="btn btn-primary" type="submit">submit</button>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </form>
+{% endblock %}
+
+{% block page_specific_scripts %}
+<script>
+    let dept_cp = '{{rekomendasi[0][4]}}'
+    let selectDeptCP = document.getElementById('departement_cp')
+    selectDeptCP.value = dept_cp
+
+    let dept_cap = '{{rekomendasi[0][9]}}'
+    let selectDept_CAP = document.getElementById('departement_cap')
+    selectDept_CAP.value = dept_cap
+    
+    function set_unit_cp(){
+        let unit_cp = '{{rekomendasi[0][5] | safe}}'
+        let selectUnit_cp = document.getElementById('unit_cp')
+        selectUnit_cp.value = unit_cp
+        
+    }
+    function set_unit_cap() { 
+        let unit_cap = '{{rekomendasi[0][10] | safe}}'
+        let selectUnit_cap = document.getElementById('unit_cap')
+        selectUnit_cap.value = unit_cap
+    }
+
+    set_load_unit_cp(dept_cp, set_unit_cp)
+    set_load_unit_cap(dept_cap, set_unit_cap)
+
+    let status_cp = '{{rekomendasi[0][6]}}'
+    let selectStatus_cp = document.getElementById('status_cp')
+    selectStatus_cp.value = status_cp
+
+    let status_cap = '{{rekomendasi[0][11]}}'
+    let selectStatus_cap = document.getElementById('status_cap')
+    selectStatus_cap.value = status_cap
+
+    let target_date_cp = document.getElementById('target_date_cp')
+    target_date_cp.min = new Date().toISOString().split("T")[0]
+
+    let target_date_cap = document.getElementById('target_date_cap')
+    target_date_cap.min = new Date().toISOString().split("T")[0]
+</script>
+{% endblock %}

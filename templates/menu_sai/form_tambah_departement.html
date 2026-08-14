@@ -1,0 +1,64 @@
+{% extends "layout.html" %}
+{% block title %} JOSUA - Form Tambah Departement {% endblock %}
+
+{% block content %}
+<main id="main" class="main">
+
+  <div class="pagetitle">
+    <h1>Form Tambah Departement</h1>
+    <nav>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/dashboard">Home</a></li>
+        <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+        <li class="breadcrumb-item active"><a href="#"></a>Form Tambah Departement</li>
+      </ol>
+    </nav>
+  </div>
+
+  <form method="POST" action="/tambah_departement" enctype="multipart/form-data">
+    <section class="section">
+      <div class="container-fluid">
+        <div class="row">
+          <div class="col-lg-12">
+            <div class="card">
+              <div class="card-body">
+                <h5 class="card-title">Form Tambah Departement</h5>
+
+                <div class="row mb-3">
+
+                    <div class="col-md-3">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" id="floatingName" name="departement" placeholder="Departement" required>
+                            <label for="floatingName">Departement</label>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" id="floatingName" name="alias" placeholder="Alias" required>
+                            <label for="floatingName">Alias</label>
+                        </div>
+                    </div>
+
+                    
+                </div>
+                <div class="row">
+                    <div class="col-md-4">
+                        <a href="/setting_departement" class="btn btn-danger">Back</a>
+                        <button type="submit" class="btn btn-primary" name="submit" value="submit">Submit</button>
+                    </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </form>  
+{% endblock %}
+
+{% block page_specific_scripts %}
+<script>
+</script>
+{% endblock %}

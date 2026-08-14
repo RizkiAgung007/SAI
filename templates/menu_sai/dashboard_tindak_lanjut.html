@@ -1,0 +1,1021 @@
+{% extends "layout.html" %} {% block title %}Dashboard Tindak Lanjut Audit{%
+endblock %} {% block content %}
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+
+<main id="main" class="main">
+  <div class="pagetitle">
+    <h1>Dashboard Summary Tindak Lanjut Audit</h1>
+    <nav>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/dashboard">Home</a></li>
+        <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+        <li class="breadcrumb-item active">
+          <a href="#">Dashboard Monitoring</a>
+        </li>
+      </ol>
+    </nav>
+  </div>
+
+  <section class="section dashboard">
+    <div class="row">
+      <!-- CARD KPI -->
+      <div class="col-lg-12">
+        <div class="row">
+          <div class="col-md-3">
+            <div class="card info-card sales-card">
+              <div class="card-body">
+                <h5 class="card-title">Total Action Plan</h5>
+                <div class="d-flex align-items-center">
+                  <div
+                    class="card-icon rounded-circle d-flex align-items-center justify-content-center"
+                  >
+                    <i class="bi bi-list-task"></i>
+                  </div>
+                  <div class="ps-3">
+                    <h6 id="kpi-total">0</h6>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card info-card revenue-card">
+              <div class="card-body">
+                <h5 class="card-title">Selesai</h5>
+                <div class="d-flex align-items-center">
+                  <div
+                    class="card-icon rounded-circle d-flex align-items-center justify-content-center"
+                  >
+                    <i class="bi bi-check2-circle"></i>
+                  </div>
+                  <div class="ps-3"><h6 id="kpi-selesai">0</h6></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card info-card customers-card">
+              <div class="card-body">
+                <h5 class="card-title">On Progress</h5>
+                <div class="d-flex align-items-center">
+                  <div
+                    class="card-icon rounded-circle d-flex align-items-center justify-content-center"
+                  >
+                    <i class="bi bi-hourglass-split"></i>
+                  </div>
+                  <div class="ps-3"><h6 id="kpi-on-progress">0</h6></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card info-card danger-card">
+              <div class="card-body">
+                <h5 class="card-title">Overdue</h5>
+                <div class="d-flex align-items-center">
+                  <div
+                    class="card-icon rounded-circle d-flex align-items-center justify-content-center"
+                  >
+                    <i class="bi bi-exclamation-triangle"></i>
+                  </div>
+                  <div class="ps-3"><h6 id="kpi-overdue">0</h6></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHART -->
+      <div class="col-6">
+        <div class="card">
+          <div class="card-body">
+            <h5 class="card-title">Ringkasan Status Action Plan</h5>
+            <div id="pieChart"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLE DETAIL -->
+      <div class="col-12">
+        <div class="card recent-sales overflow-auto">
+          <div class="card-body">
+            <h5 class="card-title">Detail Action Plan Aktif</h5>
+
+            <!-- Filter BTN -->
+            <div class="row mb-3 g-2 align-items-center">
+              <div class="col-md-auto">
+                <div class="btn-group" role="group" aria-label="Filter Status">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary filter-btn active"
+                    data-status="all"
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger filter-btn"
+                    data-status="overdue"
+                  >
+                    Overdue
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-info filter-btn"
+                    data-status="on-progress"
+                  >
+                    On Progress
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-success filter-btn"
+                    data-status="selesai"
+                  >
+                    Selesai
+                  </button>
+                </div>
+              </div>
+
+              <div class="col-md-3">
+                <select id="filter-dept" class="form-select form-select-sm">
+                  <option value="">-- Pilih Departement --</option>
+                </select>
+              </div>
+
+              <div class="col-md-3">
+                <select id="filter-unit" class="form-select form-select-sm">
+                  <option value="">-- Pilih Unit --</option>
+                </select>
+              </div>
+
+              <div class="col-md-3">
+                <select id="filter-penugasan" class="form-select form-select-sm"
+                >
+                  <option value="">-- Pilih Penugasan --</option>
+                </select>
+              </div>
+
+              <div class="col-md-3">
+                <input
+                  id="filter-rekomendasi"
+                  class="form-control form-control-sm"
+                  type="text"
+                  placeholder="Cari ID Rekomendasi..."
+                />
+              </div>
+
+              <div class="col-md-3">
+                <select id="filter-tahun" class="form-select form-select-sm">
+                  <option>-- Pilih Tahun --</option>
+                </select>
+              </div>
+
+              <div class="col-md-3">
+                <select id="filter-resiko" class="form-select form-select-sm">
+                  <option>-- Pilih Tingkat Resiko --</option>
+                </select>
+              </div>
+
+              <div class="col-md-3">
+                <button
+                  id="btn-reset-filter"
+                  class="btn btn-sm btn-secondary"
+                  title="Reset Filter"
+                >
+                  <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table
+                class="table table-hover table-striped table-bordered"
+                style="min-width: 1800px"
+              >
+                <thead class="table-light">
+                  <tr>
+                    <th
+                      scope="col"
+                      rowspan="2"
+                      class="align-middle text=center"
+                    >
+                      No
+                    </th>
+                    <th
+                      scope="col"
+                      rowspan="2"
+                      class="align-middle text-center"
+                    >
+                      Nama Penugasan
+                    </th>
+                    <th
+                      scope="col"
+                      rowspan="2"
+                      class="align-middle text-center"
+                    >
+                      Nama Rekomendasi
+                    </th>
+                    {% if 'Direktur' in role %}
+                    <th
+                      scope="col"
+                      rowspan="2"
+                      class="align-middle text-center"
+                    >
+                      Judul Temuan Audit
+                    </th>
+                    {% endif %}
+                    <th
+                      scope="col"
+                      rowspan="2"
+                      class="align-middle text-center"
+                    >
+                      Tingkat Resiko
+                    </th>
+                    <th
+                      scope="col"
+                      rowspan="2"
+                      class="align-middle text-center"
+                    >
+                      Auditor
+                    </th>
+                    <th scope="col" colspan="6" class="text-center">
+                      Corrective Plan (CP)
+                    </th>
+                    <th scope="col" colspan="6" class="text-center">
+                      Corrective Action Plan (CAP)
+                    </th>
+                    <th
+                      scope="col"
+                      rowspan="2"
+                      class="align-middle text-center"
+                    >
+                      Aksi
+                    </th>
+                  </tr>
+                  <tr>
+                    <th scope="col">Action Plan</th>
+                    <th scope="col">PIC</th>
+                    <th scope="col">Unit</th>
+                    <th scope="col">Departement</th>
+                    <th scope="col">Due Date</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Action Plan</th>
+                    <th scope="col">PIC</th>
+                    <th scope="col">Unit</th>
+                    <th scope="col">Departement</th>
+                    <th scope="col">Due Date</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="tindak-lanjut-table-body">
+                  <tr>
+                    <td colspan="15" class="text-center">Memuat data...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <nav>
+              <ul
+                class="pagination justify-content-center"
+                id="pagination-controls"
+              ></ul>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const userRoles = {{ role | tojson }};
+    const isDirektur = userRoles.includes('Direktur');
+
+    let allData = [];
+    let filteredData = [];
+    let currentPage = 1;
+    const itemsPerPage = 20;
+    let pieChart = null;
+    let deptUnitMap = {};
+    let allUnitSet = new Set();
+
+    let masterReferenceUnits = [];
+    let masterReferenceDept = [];
+    let transactionUnitSet = new Set();
+    let unitRecordCounts = {};
+    let deptActiveUnitCounts = {};
+
+    let currentFilters = {
+      status: "all",
+      departement: "",
+      unit: "",
+      penugasan: "",
+      id_rekomendasi: "",
+      year: "",
+      tingkat_resiko: "",
+    };
+
+    function runFilter() {
+      filteredData = allData.filter((item) => {
+        // Cek filter status
+        let matchStatus = false;
+        const isOverdue =
+          item.cp_status === "Overdue" || item.cap_status === "Overdue";
+        const isOnProgress =
+          item.cp_status === "On Progress" ||
+          item.cp_status === "Proses" ||
+          item.cap_status === "On Progress" ||
+          item.cap_status === "Proses";
+        const isSelesai =
+          (!item.cp_text || item.cp_status === "Selesai") &&
+          (!item.cap_text || item.cap_status === "Selesai");
+
+        if (currentFilters.status === "all") matchStatus = true;
+        else if (currentFilters.status === "overdue" && isOverdue)
+          matchStatus = true;
+        else if (
+          currentFilters.status === "on-progress" &&
+          isOnProgress &&
+          !isOverdue
+        )
+          matchStatus = true;
+        else if (currentFilters.status === "selesai" && isSelesai)
+          matchStatus = true;
+
+        // Cek Filter Departement
+        let matchDept = true;
+        if (currentFilters.departement) {
+          matchDept =
+            item.cp_depart === currentFilters.departement ||
+            item.cap_depart === currentFilters.departement;
+        }
+
+        let matchUnit = true;
+        if (currentFilters.unit) {
+          matchUnit =
+            item.cp_unit === currentFilters.unit ||
+            item.cap_unit === currentFilters.unit;
+        }
+
+        let matchPenugasan = true;
+        if (currentFilters.penugasan) {
+          matchPenugasan = item.nama_penugasan === currentFilters.penugasan;
+        }
+
+        let matchIdRekom = true;
+        if (currentFilters.id_rekomendasi) {
+          const searchId = currentFilters.id_rekomendasi.toLowerCase();
+          const itemId = String(item.id_rekomendasi).toLowerCase();
+          matchIdRekom = itemId.includes(searchId);
+        }
+
+        let matchYear = true;
+        if (currentFilters.year) {
+          matchYear = item.year == currentFilters.year;
+        }
+
+        let matchResiko = true;
+        if (currentFilters.tingkat_resiko) {
+          matchResiko = item.tingkat_resiko === currentFilters.tingkat_resiko;
+        }
+
+        return (
+          matchStatus &&
+          matchDept &&
+          matchUnit &&
+          matchPenugasan &&
+          matchIdRekom &&
+          matchYear &&
+          matchResiko
+        );
+      });
+
+      updateDynamicDropdowns();
+      calculatedRenderKPI(filteredData);
+
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.classList.toggle(
+          "active",
+          btn.dataset.status === currentFilters.status,
+        );
+      });
+
+      renderTablePage(1);
+      setupPagination();
+    }
+
+    function updateDynamicDropdowns() {
+      const deptSelect = document.getElementById("filter-dept");
+      const unitSelect = document.getElementById("filter-unit");
+
+      const selectedDept = currentFilters.departement;
+      const selectedUnit = currentFilters.unit;
+
+      // Objek untuk menampung hitungan (Counter)
+      let deptCounters = {};
+      let unitCounters = {};
+
+      let dataForDropdown = allData.filter(item => {
+          return !currentFilters.year || item.year == currentFilters.year;
+      });
+
+      const deptMap = {}
+      masterReferenceDept.forEach(d => { deptMap[d.alias] = d.nama_lengkap; });
+
+      dataForDropdown.forEach(item => {
+        // Hitung Unit per Dept
+        [item.cp_depart, item.cap_depart].forEach((alias, i) => {
+          let u = (i === 0) ? item.cp_unit : item.cap_unit;
+          if (alias && u) {
+            if (!deptCounters[alias]) deptCounters[alias] = new Set();
+            deptCounters[alias].add(u);
+            unitCounters[u] = (unitCounters[u] || 0) + 1;
+          }
+        });
+      });
+
+      // Update Dropdown Department
+      deptSelect.innerHTML = "<option value=''>-- Pilih Departement --</option>";
+      masterReferenceDept.forEach(d => {
+        if (deptCounters[d.alias]) {
+          const option = document.createElement("option");
+          option.value = d.alias
+          option.textContent = `${d.nama_lengkap}  (${deptCounters[d.alias].size})`;
+          if (d.alias === selectedDept) {
+            option.selected = true
+          }
+          deptSelect.appendChild(option)
+        }
+      })
+
+      // Update Dropdown Unit
+      unitSelect.innerHTML = "<option value=''>-- Pilih Unit --</option>";
+      // Jika Dept dipilih, hanya tampilkan unit milik dept tersebut
+      let availableUnits = [];
+      if (selectedDept) {
+          // Cari unit yang pernah muncul di dept terpilih pada tahun tersebut
+          let unitsInDept = new Set();
+          dataForDropdown.forEach(item => {
+              if (item.cp_depart === selectedDept && item.cp_unit) unitsInDept.add(item.cp_unit);
+              if (item.cap_depart === selectedDept && item.cap_unit) unitsInDept.add(item.cap_unit);
+          });
+          availableUnits = Array.from(unitsInDept);
+      } else {
+          availableUnits = Object.keys(unitCounters);
+      }
+
+      availableUnits.sort().forEach(unit => {
+        const option = document.createElement("option");
+        option.value = unit;
+        option.textContent = `${unit} (${unitCounters[unit] || 0})`;
+        if (unit === selectedUnit) option.selected = true;
+        unitSelect.appendChild(option);
+      });
+    }
+
+    // Menghitung ulang KPI $ Chart
+    function calculatedRenderKPI(dataset) {
+      let stats = {
+        total: 0,
+        selesai: 0,
+        onProgress: 0,
+        overdue: 0,
+      };
+
+      dataset.forEach((item) => {
+        const checkStatus = (text, status) => {
+          if (text && text.trim() !== "") {
+            stats.total++;
+
+            if (status === "Overdue") {
+              stats.overdue++;
+            } else if (status === "Selesai") {
+              stats.selesai++;
+            } else if (["On Progress", "Proses"].includes(status)) {
+              stats.onProgress++;
+            }
+          }
+        };
+
+        checkStatus(item.cp_text, item.cp_status);
+        checkStatus(item.cap_text, item.cap_status);
+      });
+
+      // Update teks pad kpi card
+      document.getElementById("kpi-total").innerText = stats.total;
+      document.getElementById("kpi-selesai").innerText = stats.selesai;
+      document.getElementById("kpi-on-progress").innerText = stats.onProgress;
+      document.getElementById("kpi-overdue").innerText = stats.overdue;
+
+      // Updte pie chart
+      if (pieChart) {
+        pieChart.updateSeries([stats.selesai, stats.onProgress, stats.overdue]);
+      } else {
+        renderPieChart({
+          total_selesai: stats.selesai,
+          total_on_progress: stats.onProgress,
+          total_overdue: stats.overdue,
+        });
+      }
+    }
+
+    // let validUnitSet = new Set();
+
+    // let masterReferenceUnits = [];
+    // let transactionUnitSet = new Set();
+    // let deptActiveUnitCounts = {};
+    // let unitRecordCounts = {};
+
+    function populateDropdowns(
+      data,
+      allowedDepts = [],
+      referenceUnits = [],
+      referenceDept = [],
+    ) {
+      masterReferenceUnits = referenceUnits;
+      masterReferenceDept = referenceDept;
+      transactionUnitSet = new Set();
+      unitRecordCounts = {};
+      deptActiveUnitCounts = {};
+      const deptWithData = new Set();
+      const penugasanSet = new Set();
+      const isAdmin = allowedDepts.length === 0;
+
+      // Mapping Alias ke Nama Lengkap
+      const deptAliasMap = {};
+      referenceDept.forEach((d) => {
+        deptAliasMap[d.alias] = d.nama_lengkap;
+      });
+
+      data.forEach((item) => {
+        if (item.nama_penugasan) penugasanSet.add(item.nama_penugasan);
+
+        const processItem = (deptAlias, unit) => {
+          if (deptAlias && unit) {
+            // Gunakan nama lengkap jika ada di map, jika tidak gunakan aliasnya
+            let deptFullName = deptAliasMap[deptAlias] || deptAlias;
+            let isVisible = isAdmin || allowedDepts.includes(deptAlias);
+
+            if (isVisible) {
+              deptWithData.add(deptFullName);
+              transactionUnitSet.add(unit);
+              unitRecordCounts[unit] = (unitRecordCounts[unit] || 0) + 1;
+
+              if (!deptActiveUnitCounts[deptFullName])
+                deptActiveUnitCounts[deptFullName] = new Set();
+              deptActiveUnitCounts[deptFullName].add(unit);
+            }
+          }
+        };
+        processItem(item.cp_depart, item.cp_unit);
+        processItem(item.cap_depart, item.cap_unit);
+      });
+
+      const penugasanSelect = document.getElementById("filter-penugasan");
+      penugasanSelect.innerHTML = "<option value=''>-- Pilih Penugasan --</option>";
+      Array.from(penugasanSet).sort().forEach((penugasan) => {
+        const option = document.createElement("option")
+        option.value = penugasan;
+        option.textContent = penugasan
+        penugasanSelect.appendChild(option)
+      })
+
+      const resikoSelect = document.getElementById("filter-resiko");
+        resikoSelect.innerHTML = "<option value=''>-- Pilih Tingkat Resiko --</option>";
+
+        const uniqueResiko = [...new Set(allData.map((item) => item.tingkat_resiko)),].filter(Boolean);
+
+        uniqueResiko.sort().forEach((resiko) => {
+          const option = document.createElement("option");
+          option.value = resiko;
+          option.textContent = resiko;
+          resikoSelect.appendChild(option);
+      });
+
+      // Render Dropdown Departemen Menggunakan referenceDepartments
+      const deptSelect = document.getElementById("filter-dept");
+      deptSelect.innerHTML =
+        "<option value=''>-- Pilih Departement --</option>";
+
+      referenceDept.forEach((deptObj) => {
+        const deptName = deptObj.nama_lengkap;
+        const deptAlias = deptObj.alias;
+
+        // Cek apakah user punya akses ke dept ini (berdasarkan alias)
+        if (!isAdmin && !allowedDepts.includes(deptAlias)) return;
+
+        const option = document.createElement("option");
+        option.value = deptAlias; // Value tetap alias agar filter ke data transaksi cocok
+
+        let activeCount = deptActiveUnitCounts[deptName]
+          ? deptActiveUnitCounts[deptName].size
+          : 0;
+
+        if (deptWithData.has(deptName)) {
+          option.textContent = `${deptName} (${activeCount})`;
+          option.style.fontWeight = "bold";
+        } else {
+          option.textContent = deptName + " (Tidak ada temuan)";
+          option.style.color = "grey";
+        }
+        deptSelect.appendChild(option);
+      });
+
+      // Update dropdown lainnya...
+      updateUnitDropdown("");
+    }
+
+    function updateUnitDropdown(selectedDept) {
+      const unitSelect = document.getElementById("filter-unit");
+      unitSelect.innerHTML = "<option value=''>-- Pilih Unit --</option>";
+
+      let unitList = [];
+
+      // Masukkan unit berdasarkan departement yang dipilih
+      if (selectedDept) {
+        unitList = masterReferenceUnits.filter(
+          (u) => u.departement === selectedDept,
+        );
+      } else {
+        unitList = masterReferenceUnits;
+      }
+
+      unitList.sort((a, b) => a.unit.localeCompare(b.unit));
+
+      // Render dropwodn unit
+      const renderUnitName = new Set();
+
+      unitList.forEach((item) => {
+        const unitName = item.unit;
+
+        if (!unitName || renderUnitName.has(unitName)) return;
+        renderUnitName.add(unitName);
+
+        const option = document.createElement("option");
+        option.value = unitName;
+
+        let recordCount = unitRecordCounts[unitName] || 0;
+
+        if (transactionUnitSet.has(unitName)) {
+          option.textContent = `${unitName} (${recordCount})`;
+          option.style.fontWeight = "bold";
+          option.style.color = "black";
+        } else {
+          option.textContent = unitName + " (Tidak ada temuan)";
+          option.style.color = "gray";
+        }
+
+        unitSelect.appendChild(option);
+      });
+    }
+
+    async function initializeDashboard() {
+      try {
+        const response = await fetch(
+          "{{ url_for('sai_routes.api_summary_tindak_lanjut') }}",
+        );
+
+        if (!response.ok) throw new Error(`Gagal: ${response.statusText}`);
+
+        const data = await response.json();
+        allData = data.detail_tindak_lanjut || [];
+        filteredData = [...allData];
+
+        const tahunSet = new Set();
+        allData.forEach((item) => {
+          if (item.year) tahunSet.add(item.year);
+        });
+
+        const tahunSelect = document.getElementById("filter-tahun");
+        tahunSelect.innerHTML = "<option value=''>-- Pilih Tahun --</option>";
+
+        const sortedYears = Array.from(tahunSet).sort((a, b) => b - a);
+
+        sortedYears.forEach((th) => {
+          const option = document.createElement("option");
+          option.value = th;
+          option.textContent = th;
+          tahunSelect.appendChild(option);
+        });
+
+        const allowedDepts = data.allowed_dept || [];
+        const referenceUnits = data.reference_units || [];
+        const referenceDept = data.reference_dept || [];
+
+        // updateKpiCards(data);
+        renderPieChart(data);
+        populateDropdowns(allData, allowedDepts, referenceUnits, referenceDept);
+        renderTablePage(1);
+        setupPagination();
+
+        // Status Button
+        document.querySelectorAll(".filter-btn").forEach((button) => {
+          button.addEventListener("click", function () {
+            currentFilters.status = this.dataset.status;
+            runFilter();
+          });
+        });
+
+        // Penugasan
+        document
+          .getElementById("filter-penugasan")
+          .addEventListener("change", function () {
+            currentFilters.penugasan = this.value;
+            runFilter();
+          });
+
+        // Departement Dropdown
+        document
+          .getElementById("filter-dept")
+          .addEventListener("change", function () {
+            const selectedDept = this.value;
+            currentFilters.departement = selectedDept;
+            currentFilters.unit = "";
+            updateUnitDropdown(selectedDept);
+            runFilter();
+          });
+
+        // Unit Dropdown
+        document
+          .getElementById("filter-unit")
+          .addEventListener("change", function () {
+            currentFilters.unit = this.value;
+            runFilter();
+          });
+
+        // Tahun
+        document
+          .getElementById("filter-tahun")
+          .addEventListener("change", function () {
+            currentFilters.year = this.value;
+            runFilter();
+          });
+
+        // Resiko
+        document
+        .getElementById("filter-resiko")
+        .addEventListener("change", function () {
+          currentFilters.tingkat_resiko = this.value;
+          runFilter()
+        })
+
+        // Rekomendai
+        document
+          .getElementById("filter-rekomendasi")
+          .addEventListener("input", function () {
+            currentFilters.id_rekomendasi = this.value;
+            runFilter();
+          });
+
+        // Reset Button
+        document
+          .getElementById("btn-reset-filter")
+          .addEventListener("click", function () {
+            currentFilters = { status: "all", departement: "", unit: "", penugasan: "", id_rekomendasi: "", year: "" };
+            document.getElementById("filter-dept").value = "";
+            document.getElementById("filter-unit").value = "";
+            document.getElementById("filter-penugasan").value = "";
+            document.getElementById("filter-rekomendasi").value = "";
+            document.getElementById("filter-tahun").value = "";
+            document.getElementById("filter-resiko").value = "";
+            updateUnitDropdown("");
+            runFilter();
+          });
+
+        runFilter();
+      } catch (error) {
+        console.error("Error:", error);
+        document.getElementById("tindak-lanjut-table-body").innerHTML =
+          `<tr><td colspan="15" class="text-center text-danger">Gagal memuat data. Silakan coba lagi nanti.</td></tr>`;
+        document.getElementById("pieChart").innerHTML =
+          `<div class="alert alert-danger">Gagal memuat chart.</div>`;
+      }
+    }
+
+    function updateKpiCards(data) {
+      document.getElementById("kpi-total").textContent =
+        data.total_action_plan || 0;
+      document.getElementById("kpi-selesai").textContent =
+        data.total_selesai || 0;
+      document.getElementById("kpi-on-progress").textContent =
+        data.total_on_progress || 0;
+      document.getElementById("kpi-overdue").textContent =
+        data.total_overdue || 0;
+    }
+
+    function renderPieChart(data) {
+      const options = {
+        series: [
+          data.total_selesai || 0,
+          data.total_on_progress || 0,
+          data.total_overdue || 0,
+        ],
+        chart: {
+          height: 350,
+          type: "pie",
+          toolbar: {
+            show: false,
+          },
+        },
+        labels: ["Selesai", "On Progress", "Overdue"],
+        colors: ["#15e886", "#0dcaf0", "#fc4c5d"],
+        legend: {
+          position: "bottom",
+        },
+        responsive: [
+          {
+            breakpoint: 480,
+            options: {
+              chart: {
+                width: 200,
+              },
+              legend: {
+                position: "bottom",
+              },
+            },
+          },
+        ],
+      };
+
+      if (pieChart) {
+        pieChart.updateSeries(options.series);
+      } else {
+        pieChart = new ApexCharts(document.querySelector("#pieChart"), options);
+        pieChart.render();
+      }
+    }
+
+    function renderTablePage(page) {
+      const tableBody = document.getElementById("tindak-lanjut-table-body");
+      tableBody.innerHTML = "";
+      currentPage = page;
+
+      // if (!allData || allData.length === 0) {
+      //     tableBody.innerHTML = '<tr><td colspan="15" class="text-center">Tidak ada action plan aktif.</td></tr>';
+      //     return;
+      // }
+
+      if (!filteredData || filteredData.length === 0) {
+          const totalCol = isDirektur ? 16 : 15;
+          tableBody.innerHTML = `<tr><td colspan="${totalCol}" class="text-center">Tidak ada action plan aktif.</td></tr>`;
+          return;
+      }
+
+      const start = (page - 1) * itemsPerPage;
+      const end = start + itemsPerPage;
+      const paginatedItems = filteredData.slice(start, end);
+      // const paginatedItems = allData.slice(start, end);
+
+      paginatedItems.forEach((item, index) => {
+        const createStatusBadge = (status) => {
+          if (!status) return `<span class="badge bg-secondary">N/A</span>`;
+          let badgeClass = "bg-secondary";
+          if (status === "Selesai") badgeClass = "bg-success";
+          if (status === "On Progress" || status === "Proses")
+            badgeClass = "bg-info text-dark";
+          if (status === "Overdue") badgeClass = "bg-danger";
+          return `<span class="badge ${badgeClass}">${status}</span>`;
+        };
+
+        const truncateText = (text, maxLength = 60) => {
+          if (!text || text.length <= maxLength) return text || "-";
+          return `<span title="${text.replace(/"/g, "&quot;")}">${
+            text.substring(0, maxLength) + "..."
+          }</span>`;
+        };
+
+        let rowClass = "";
+        const isOverdue =
+          item.cp_status === "Overdue" || item.cap_status === "Overdue";
+        const isOnProgress =
+          item.cp_status === "On Progress" ||
+          item.cp_status === "Proses" ||
+          item.cap_status === "On Progress" ||
+          item.cap_status === "Proses";
+        const isCompleted =
+          (!item.cp_text || item.cp_status === "Selesai") &&
+          (!item.cap_text || item.cap_status === "Selesai");
+
+        if (isOverdue) {
+          rowClass = "table-danger";
+        } else if (isOnProgress) {
+          rowClass = "table-info";
+        } else if (
+          isCompleted &&
+          (item.cp_status === "Selesai" || item.cap_status === "Selesai")
+        ) {
+          rowClass = "table-success";
+        }
+
+        const viewUrl = `{{ url_for('sai_routes.form_review_tindak_lanjut') }}?id_rekomendasi=${item.id_rekomendasi}`;
+
+        const no = start + index + 1;
+        const kolomDirektur = isDirektur ? `<td>${truncateText(item.judul_kondisi)}</td>` : "";
+
+        let row = `<tr class="${rowClass}">
+                    <td>${no}</td>
+                    <td>${item.nama_penugasan || "N/A"}</td>
+                    <td>${truncateText(item.rekomendasi)}</td>
+                    <td>${item.tingkat_resiko || "-"}</td>`;
+
+        if (isDirektur) {
+            row += `<td>${truncateText(item.judul_kondisi)}</td>`;
+        }
+
+        row += `    <td>${item.nama_auditor || "N/A"}</td>
+                    <td>${truncateText(item.cp_text)}</td>
+                    <td>${item.cp_pic || "-"}</td>
+                    <td>${item.cp_unit || "-"}</td>
+                    <td>${item.cp_depart || "-"}</td>
+                    <td>${item.cp_due_date || "-"}</td>
+                    <td>${createStatusBadge(item.cp_status)}</td>
+                    <td>${truncateText(item.cap_text)}</td>
+                    <td>${item.cap_pic || "-"}</td>
+                    <td>${item.cap_unit || "-"}</td>
+                    <td>${item.cap_depart || "-"}</td>
+                    <td>${item.cap_due_date || "-"}</td>
+                    <td>${createStatusBadge(item.cap_status)}</td>
+                    <td class="text-center"><a href="${viewUrl}" class="btn btn-sm btn-primary">View</a></td>
+                </tr>`;
+
+        tableBody.innerHTML += row;
+      });
+    }
+
+    function setupPagination() {
+      const paginationControls = document.getElementById("pagination-controls");
+      paginationControls.innerHTML = "";
+      const pageCount = Math.ceil(filteredData.length / itemsPerPage);
+      // const pageCount = Math.ceil(allData.length / itemsPerPage);
+
+      if (pageCount <= 1) return;
+
+      const createPageLink = (page, text, isDisabled = false) => {
+        const li = document.createElement("li");
+        li.className = `page-item ${isDisabled ? "disabled" : ""} ${
+          page === currentPage ? "active" : ""
+        }`;
+        const a = document.createElement("a");
+        a.className = "page-link";
+        a.href = "#";
+        a.innerHTML = text;
+        a.addEventListener("click", (e) => {
+          e.preventDefault();
+          if (!isDisabled) {
+            renderTablePage(page);
+            setupPagination();
+          }
+        });
+        li.appendChild(a);
+        return li;
+      };
+
+      paginationControls.appendChild(
+        createPageLink(currentPage - 1, "<", currentPage === 1),
+      );
+
+      for (let i = 1; i <= pageCount; i++) {
+        paginationControls.appendChild(createPageLink(i, i));
+      }
+
+      paginationControls.appendChild(
+        createPageLink(currentPage + 1, ">", currentPage === pageCount),
+      );
+    }
+
+    initializeDashboard();
+  });
+</script>
+
+<style>
+  .info-card.danger-card .card-icon {
+    background-color: #fce8e6;
+  }
+  .info-card.danger-card .card-icon i {
+    color: #e74a3b;
+  }
+  .table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .table td,
+  .table th {
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  td span[title] {
+    cursor: help;
+    text-decoration: underline;
+    text-decoration-style: dotted;
+  }
+  .table-info,
+  .table-info > th,
+  .table-info > td {
+    color: #000;
+  }
+</style>
+
+{% endblock %}

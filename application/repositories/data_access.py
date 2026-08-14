@@ -1,0 +1,42 @@
+"""Gateway akses data ORM untuk service."""
+from models import orm_helpers as _orm
+
+scalars_all = _orm.scalars_all
+scalars_one_or_none = _orm.scalars_one_or_none
+list_ketua_tim = _orm.list_ketua_tim
+list_ketua_tim_like = _orm.list_ketua_tim_like
+list_departement = _orm.list_departement
+list_unit = _orm.list_unit
+get_unit_by_email = _orm.get_unit_by_email
+list_rating_resiko = _orm.list_rating_resiko
+list_kategori_isu = _orm.list_kategori_isu
+list_jenis_resiko = _orm.list_jenis_resiko
+list_status = _orm.list_status
+list_npa_for_auditor = _orm.list_npa_for_auditor
+list_all_npa = _orm.list_all_npa
+get_npa = _orm.get_npa
+list_evidence_npa = _orm.list_evidence_npa
+list_worksheets_by_person = _orm.list_worksheets_by_person
+list_worksheets_submitted = _orm.list_worksheets_submitted
+get_worksheet = _orm.get_worksheet
+list_evidence_kk = _orm.list_evidence_kk
+list_temuan_by_worksheet = _orm.list_temuan_by_worksheet
+get_temuan = _orm.get_temuan
+list_evidence_temuan = _orm.list_evidence_temuan
+next_temuan_id = _orm.next_temuan_id
+get_draft = _orm.get_draft
+list_evidence_draft = _orm.list_evidence_draft
+count_evidence_draft = _orm.count_evidence_draft
+get_rekomendasi = _orm.get_rekomendasi
+list_rekomendasi_by_draft = _orm.list_rekomendasi_by_draft
+list_draft_years = _orm.list_draft_years
+count_evidence_cp = _orm.count_evidence_cp
+count_evidence_cap = _orm.count_evidence_cap
+count_evidence_cp_close = _orm.count_evidence_cp_close
+count_evidence_cap_close = _orm.count_evidence_cap_close
+list_progress_cp = _orm.list_progress_cp
+list_progress_cap = _orm.list_progress_cap
+list_evidence_cp = _orm.list_evidence_cp
+list_evidence_cap = _orm.list_evidence_cap
+list_evidence_cp_close = _orm.list_evidence_cp_close
+list_evidence_cap_close = _orm.list_evidence_cap_close

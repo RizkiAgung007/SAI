@@ -1,0 +1,169 @@
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+<script type="text/javascript">
+    $(function(){
+        $('#tahun').on('change', function (e) { 
+            e.preventDefault()
+            $('#nama_penugasan').empty()
+
+            load_nama_penugasan()
+        })
+    })
+
+    function load_nama_penugasan() {
+        $.getJSON('/get_nama_penugasan', {
+            years : $('#tahun').find(':selected').val()
+        }, function(data) {
+            var opt = $('<option/>');
+            opt.attr('value', this.year).text('Pilih salah satu opsi..');
+            opt.prop('disabled', true);
+            opt.prop('selected', true);
+            $('#nama_penugasan').append(opt);
+
+            $(data).each(function(){
+                var option = $('<option />');
+                option.attr('value', this.nama_penugasan).text(this.nama_penugasan);
+                
+                $('#nama_penugasan').append(option);
+            })
+
+            $('#nama_penugasan').prop('disabled', false)
+        })
+    }
+
+    $(function(){
+        $('#nama_penugasan').on('change', function (e) { 
+            e.preventDefault()
+            $('#auditor').empty()
+
+            load_auditor()
+        })
+    })
+
+    function load_auditor() {
+        $.getJSON('/get_auditor', {
+            year: $('#tahun').find(':selected').val(),
+            nama_penugasan : $('#nama_penugasan').find(':selected').val()
+        }, function(data) {
+            var opt = $('<option/>');
+            opt.attr('value', this.year).text('-- Pilih Auditor --');
+            opt.prop('disabled', true);
+            opt.prop('selected', true);
+            $('#auditor').append(opt);
+
+            $(data).each(function(){
+                var option = $('<option />');
+                option.attr('value', this.auditor).text(this.auditor);
+                
+                $('#auditor').append(option);
+            })
+
+            $('#auditor').prop('disabled', false)
+        })
+    }
+
+</script>
+
+{% extends "layout.html" %}
+{% block title %} JOSUA - Kertas Kerja (Ketua) {% endblock %}
+
+{% block content %}
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Kertas Kerja (Ketua)</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/dashboard">Home</a></li>
+                <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+                <li class="breadcrumb-item active"><a href="#">Kertas Kerja (Ketua)</a></li>
+            </ol>
+        </nav>
+    </div>
+    
+    <form action="/kertas_kerja_ketua" method="POST" enctype="multipart/form-data">
+        <section class="section">
+            <div class="container-fluid">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Cari Kertas Kerja (Ketua)</h5>
+
+                                <div class="row g-3">
+
+                                    <div class="form-floating mb-3 col-md-3">
+                                        <select class="form-select" id="tahun" name="tahun" aria-label="Floating label select example" required>
+                                        <option selected disabled value="">Tahun</option>
+                                            {% for year in years %}
+                                            <option value="{{ year }}">{{ year }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <label for="tahun">Tahun</label>
+                                    </div>
+
+                                    <div class="form-floating mb-3 col-md-4">
+                                        <select class="form-select" id="nama_penugasan" name="nama_penugasan" aria-label="Floating label select example" required disabled>
+                                        <option selected disabled value="">-- Pilih Keterangan --</option>
+                                            
+                                        </select>
+                                        <label for="nama_penugasan">Nama Penugasan Audit</label>
+                                    </div>
+
+                                    <div class="form-floating mb-3 col-md-4">
+                                        <select class="form-select" id="auditor" name="auditor" aria-label="Floating label select example" required disabled>
+                                        <option selected disabled value="">-- Pilih Auditor --</option>
+                                            
+                                        </select>
+                                        <label for="auditor">Nama Auditor</label>
+                                    </div>
+
+                                </div>
+                                
+                                <div class="d-flex">
+                                    <button class="btn btn-success" type="submit"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+                                </div>
+
+                                {% if kkas != None %}
+                                <div style="overflow-x: auto; margin-top: 10px;">
+                                    <table class="table table-hover" id="table-phase">
+                                        <thead>
+                                            <th>No.</th>
+                                            <th>Stages</th>
+                                            <th>Tahun</th>
+                                            <th>Nomor & Nama Penugasan Audit</th>
+                                            <th>Auditor</th>
+                                            <th>Action</th>
+                                        </thead>
+                                        <tbody>
+                                            {% for kka in kkas %}
+                                            <tr>
+                                                <td>{{loop.index}}</td>
+                                                <td>{{kka[4]}}</td>
+                                                <td>{{kka[2]}}</td>
+                                                <td>{{kka[1]}}</td>
+                                                <td>{{kka[3]}}</td>
+                                                <td>
+                                                    <a href="/form_view_kertas_kerja_ketua?id_worksheet={{kka[0]}}" class="btn btn-success" title="View"><i class="fa-solid fa-eye"></i></a>
+                                                    {% if kka[4] == 'Submitted' %}
+                                                    <a href="/form_review_kertas_kerja?id_worksheet={{kka[0]}}" class="btn btn-primary" title="Review"><i class="fa-solid fa-file-pen"></i></a>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+    </form>
+
+</main>  
+<script>
+                    
+</script>
+{% endblock %}

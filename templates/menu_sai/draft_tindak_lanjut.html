@@ -1,0 +1,343 @@
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+<script type="text/javascript">
+  $(function () {
+    $("#tahun").on("change", function (e) {
+      e.preventDefault();
+      $("#status").prop("disabled", false);
+      $("#id_rekomendasi_filter").val("");
+    });
+  });
+
+  $(function () {
+    $("#status").on("change", function (e) {
+      e.preventDefault();
+      $("#department").prop("disabled", false);
+    });
+  });
+
+  function load_status() {
+    $.getJSON(
+      "/get_status",
+      {
+        years: $("#tahun").find(":selected").val(),
+      },
+      function (data) {
+        var opt = $("<option/>");
+        opt.attr("value", this.year).text("-- Pilih Status --");
+        opt.prop("disabled", true);
+        opt.prop("selected", true);
+        $("#status").append(opt);
+
+        $(data).each(function () {
+          var option = $("<option />");
+          option.attr("value", this.status).text(this.status);
+
+          $("#status").append(option);
+        });
+
+        $("#status").prop("disabled", false);
+      },
+    );
+  }
+
+  $(function () {
+    $("#kegiatan").on("keyup", function () {
+      var value = $(this).val().toLowerCase();
+      $("#table-phase tbody tr").filter(function () {
+        $(this).toggle(
+          $(this).find("td:eq(2)").text().toLowerCase().indexOf(value) > -1,
+        );
+      });
+    });
+  });
+
+  $(function () {
+    $("#department").on("change", function (e) {
+      e.preventDefault();
+      $("#unit").empty();
+
+      var dept = $("#department").find(":selected").val().split("-");
+      var id = dept[0];
+      var nama = dept[1];
+      var alias = dept[2];
+
+      $("#get_dept").val(alias);
+      load_unit(id);
+    });
+  });
+
+  function load_unit(id) {
+    $.getJSON(
+      "/get_unit",
+      {
+        id_dept: id,
+      },
+      function (data) {
+        var opt = $("<option/>");
+        opt.attr("value", this.nama_unit).text("Unit");
+        opt.prop("disabled", true);
+        opt.prop("selected", true);
+        $("#unit").append(opt);
+
+        $(data).each(function () {
+          var option = $("<option />");
+          option.attr("value", this.nama_unit).text(this.nama_unit);
+
+          $("#unit").append(option);
+        });
+
+        $("#unit").prop("disabled", false);
+      },
+    );
+  }
+</script>
+
+{% extends "layout.html" %} {% block title %} JOSUA - Draft Tindak Lanjut {%
+endblock %} {% block content %}
+<main id="main" class="main">
+  <div class="pagetitle">
+    <h1>Draft Tindak Lanjut</h1>
+    <nav>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/dashboard">Home</a></li>
+        <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+        <li class="breadcrumb-item active">
+          <a href="#">Draft Tindak Lanjut</a>
+        </li>
+      </ol>
+    </nav>
+  </div>
+
+  <form
+    action="/draft_tindak_lanjut"
+    method="POST"
+    enctype="multipart/form-data"
+  >
+    <section class="section">
+      <div class="container-fluid">
+        <div class="row">
+          <div class="col-lg-12">
+            <div class="card">
+              <div class="card-body mb-3">
+                <h5 class="card-title">Cari Draft Tindak Lanjut</h5>
+
+                <div class="row g-3">
+                  <div class="form-floating mb-3 col-md-3">
+                    <select
+                      class="form-select"
+                      id="tahun"
+                      name="tahun"
+                      aria-label="Floating label select example"
+                    >
+                      <option selected disabled value="">Tahun</option>
+                      {% for year in years %}
+                      <option value="{{ year }}">{{ year }}</option>
+                      {% endfor %}
+                    </select>
+                    <label for="tahun">Tahun</label>
+                  </div>
+
+                  <div class="form-floating mb-3 col-md-3">
+                    <select
+                      class="form-select"
+                      id="status"
+                      name="status"
+                      aria-label="Floating label select example"
+                      disabled
+                    >
+                      <option selected disabled value="">
+                        -- Pilih Status --
+                      </option>
+                      <option value="Proses">Proses</option>
+                      <option value="Selesai">Selesai</option>
+                      <option value="Overdue">Overdue</option>
+                    </select>
+                    <label for="anggota">Status</label>
+                  </div>
+
+                  <div class="form-floating mb-3 col-md-2">
+                    <input
+                      type="text"
+                      class="form-select"
+                      id="kegiatan"
+                      name="kegiatan"
+                      placeholder="Cari Kegiatan"
+                      value="{{ kegiatan_val if kegiatan_val }}"
+                    />
+                    <label for="kegiatan">Kegiatan</label>
+                  </div>
+
+                  <div class="form-floating mb-3 col-md-2">
+                    <input 
+                      type="text" 
+                      class="form-control" 
+                      id="id_rekomendasi_filter" 
+                      name="id_rekomendasi" 
+                      placeholder="ID Rekomendasi"
+                      value="{{ id_rekom_val if id_rekom_val }}">
+                    <label for="id_rekomendasi_filter">ID Rekomendasi</label>
+                  </div>
+
+                  <div class="mb-3 col-md-4">
+                    <label for="">Penanggung jawab</label>
+                    <div class="row">
+                      <div class="col-6">
+                        <input
+                          type="text"
+                          id="get_dept"
+                          name="get_dept"
+                          hidden
+                        />
+                        <select
+                          class="form-select"
+                          id="department"
+                          name="department"
+                          aria-label="Floating label select example"
+                          disabled
+                        >
+                          <option selected disabled value="">Dept</option>
+                          {% for dept in departement %}
+                          <option value="{{dept[0]}}-{{dept[1]}}-{{dept[2]}}">
+                            {{dept[2]}}
+                          </option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="col-6">
+                        <select
+                          class="form-select"
+                          id="unit"
+                          name="unit"
+                          aria-label="Floating label select example"
+                          disabled
+                        >
+                          <option selected disabled value="">Unit</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <button class="btn btn-success" type="submit">View</button>
+
+                {% if rekomendasi != 'none' %}
+                <div style="overflow-x: auto; margin-top: 10px">
+                  <table
+                    class="table table-hover"
+                    style="width: 2500px"
+                    id="table-phase"
+                  >
+                    <thead>
+                      <th>No.</th>
+                      <th>Stages</th>
+                      <th>Kegiatan</th>
+                      <th>Hasil Observasi</th>
+                      <th>Kriteria</th>
+                      <th>Kondisi</th>
+                      <th>Penyebab</th>
+                      <th>Dampak</th>
+                      <th>Rekomendasi</th>
+                      <th>Correction Plan (CP)</th>
+                      <th>Target Date (CP)</th>
+                      <th>Penanggung Jawab (CP)</th>
+                      <th>Status (CP)</th>
+                      <th>Corrective Action Plan (CAP)</th>
+                      <th>Target Date (CAP)</th>
+                      <th>Penanggung Jawab (CAP)</th>
+                      <th>Status (CAP)</th>
+                      <th>Kategori Isu</th>
+                      <th>Jenis Risiko</th>
+                      <th>Tingkat Risiko</th>
+                      <th>Action</th>
+                      <th>Comment</th>
+                      <th>Progress</th>
+                    </thead>
+                    <tbody>
+                      {% for rek in rekomendasi %}
+                      <tr>
+                        <td>{{loop.index}}</td>
+                        <td>
+                          {% if rek[31] == None %} {{rek[15]}} {% else %}
+                          {{rek[31]}} {% endif %}
+                        </td>
+                        <td>{{rek[5]}}</td>
+                        <td>{{rek[6]}}</td>
+                        <td>{{rek[7]}}</td>
+                        <td>{{rek[8]}}</td>
+                        <td>{{rek[9]}}</td>
+                        <td>{{rek[10]}}</td>
+                        <td>{{rek[18]}}</td>
+                        <td>{{rek[19]}}</td>
+                        <td>{{rek[20]}}</td>
+                        <td>{{rek[21]}} : {{rek[22]}}</td>
+                        <td>{{rek[23]}}</td>
+                        <td>{{rek[24]}}</td>
+                        <td>{{rek[25]}}</td>
+                        <td>{{rek[26]}} : {{rek[27]}}</td>
+                        <td>{{rek[28]}}</td>
+                        <td>{{rek[3]}}</td>
+                        <td>{{rek[4]}}</td>
+                        <td>{{rek[14]}}</td>
+                        <td>
+                          <a
+                            href="/form_view_rekomendasi?id_rekomendasi={{rek[17]}}"
+                            class="btn btn-success btn-sm"
+                          >
+                            Detail
+                          </a>
+
+                          {% set status_str = rek[31] or '' %} {% if 'admin' in
+                          role or 'Auditee' in role or 'auditee' in role %} {%
+                          if 'Rejected' in status_str or 'Tanggapan Approved' in
+                          status_str %}
+                          <a
+                            href="/form_tindak_lanjut_auditee?id_rekomendasi={{rek[17]}}&id_draft={{rek[0]}}"
+                            class="btn btn-warning btn-sm"
+                          >
+                            Tindak Lanjut
+                          </a>
+                          {% endif %} {% endif %} {% if ('Anggota' in role or 'admin' in role) and 'Tindak Lanjut Submitted' in status_str %}
+                          <a
+                            href="/form_review_tindak_lanjut?id_rekomendasi={{rek[17]}}&id_draft={{rek[0]}}"
+                            class="btn btn-primary btn-sm"
+                          >
+                            Review
+                          </a>
+                          {% endif %} {% if ('Ketua Tim' in role or 'admin' in role) and 'Tindak Lanjut Approved by Auditor' in status_str %}
+                          <a
+                            href="/form_review_tindak_lanjut?id_rekomendasi={{rek[17]}}&id_draft={{rek[0]}}"
+                            class="btn btn-primary btn-sm"
+                          >
+                            Review
+                          </a>
+                          {% endif %} {% if ('VP Audit Internal' in role or 'admin' in role) and 'Tindak Lanjut Approved by Ketua Tim' in status_str %}
+                          <a
+                            href="/form_review_tindak_lanjut?id_rekomendasi={{rek[17]}}&id_draft={{rek[0]}}"
+                            class="btn btn-primary btn-sm"
+                          >
+                            Review
+                          </a>
+                          {% endif %}
+                        </td>
+                        <td>
+                          {% if rek[30] != None %} {{rek[30]}} {% endif %}
+                        </td>
+                        <td>
+                          {% if rek[35] != None %} {{rek[35]}} {% endif %}
+                        </td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </form>
+</main>
+<script></script>
+{% endblock %}

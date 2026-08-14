@@ -1,0 +1,276 @@
+{% extends "layout.html" %} {% block title %} JOSUA - Form Tambah Audit Program
+{% endblock %} {% block content %}
+<main id="main" class="main">
+  <div class="pagetitle">
+    <h1>Form Tambah Audit Program</h1>
+    <nav>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/dashboard">Home</a></li>
+        <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+        <li class="breadcrumb-item active">
+          <a href="#">Form Tambah Audit Program</a>
+        </li>
+      </ol>
+    </nav>
+  </div>
+
+  <form
+    action="/form_tambah_temuan"
+    method="POST"
+    enctype="multipart/form-data"
+  >
+    <section class="section">
+      <div class="container-fluid">
+        <div class="row">
+          <div class="col-lg-12">
+            <div class="card">
+              <div class="card-body">
+                <h5 class="card-title">Form Tambah Audit Program</h5>
+
+                <input
+                  type="text"
+                  value="{{worksheet[0][0]}}"
+                  name="id_worksheet"
+                  hidden
+                />
+                <input
+                  type="text"
+                  value="{{worksheet[0][1]}}"
+                  name="nama_penugasan"
+                  hidden
+                />
+                <input
+                  type="text"
+                  value="{{worksheet[0][2]}}"
+                  name="tahun"
+                  hidden
+                />
+
+                <div class="row mb-3">
+                  <div class="col-md-6 mb-3">
+                    <div class="form-floating">
+                      <input
+                        type="text"
+                        class="form-control"
+                        name="audit_objektif"
+                        placeholder="Audit Objektif"
+                        required
+                      />
+                      <label>Audit Objektif</label>
+                    </div>
+                  </div>
+
+                  <div class="col-md-6 mb-3">
+                    <div class="form-floating">
+                      <input
+                        type="text"
+                        class="form-control"
+                        name="audit_prosedur"
+                        placeholder="Audit Prosedur"
+                        required
+                      />
+                      <label>Audit Prosedur</label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="alert alert-info small py-2">
+                  <i class="bi bi-info-circle me-1"></i>
+                  Klik tombol <b>"Tambah Departemen"</b> jika temuan ini
+                  melibatkan lebih dari satu departemen.
+                </div>
+
+                <div id="dynamic_area"></div>
+
+                <div class="row mb-4">
+                  <div class="col-12">
+                    <button
+                      type="button"
+                      class="btn btn-success btn-sm"
+                      onclick="addNewRow()"
+                    >
+                      <i class="bi bi-plus-circle"></i> Tambah Departemen Lain
+                    </button>
+                  </div>
+                </div>
+
+                <hr class="my-4" />
+                <div class="row mb-3">
+                  <div class="col-md-4 mb-3">
+                    <div class="form-floating">
+                      <select name="rating_audit" class="form-select" required>
+                        <option value="" selected disabled>
+                          -- Pilih Tingkat Risiko --
+                        </option>
+                        <option value="High">High</option>
+                        <option value="Moderate to High">
+                          Moderate to High
+                        </option>
+                        <option value="Moderate">Moderate</option>
+                        <option value="Low to Moderate">Low to Moderate</option>
+                        <option value="Low">Low</option>
+                      </select>
+                      <label>Tingkat Risiko</label>
+                    </div>
+                  </div>
+
+                  <div class="col-md-4 mb-3">
+                    <div class="form-floating">
+                      <input
+                        type="text"
+                        class="form-control"
+                        name="hasil_pemeriksaan"
+                        placeholder="Hasil Pemeriksaan"
+                        required
+                      />
+                      <label>Hasil Pemeriksaan</label>
+                    </div>
+                  </div>
+
+                  <div class="col-md-4 mb-3">
+                    <div class="form-floating">
+                      <input
+                        type="text"
+                        class="form-control"
+                        name="kodifikasi_temuan"
+                        placeholder="Kodifikasi Temuan"
+                        required
+                      />
+                      <label>Kodifikasi Temuan</label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                  <a
+                    class="btn btn-danger"
+                    href="/form_kertas_kerja?id_worksheet={{worksheet[0][0]}}"
+                    >Back</a
+                  >
+                  <button class="btn btn-primary" type="submit">Submit</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </form>
+</main>
+{% endblock %} {% block page_specific_scripts %}
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+<script type="text/javascript">
+
+  var listDepartemen = [
+    {% for dept in departement %}
+        { "alias": "{{dept[2]}}", "nama": "{{dept[1]}}" }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+
+  $(document).ready(function() {
+      addNewRow();
+  });
+
+  function addNewRow() {
+      var rowId = Date.now();
+
+      var optionsHtml = '<option value="" selected disabled>-- Pilih Departement --</option>';
+      listDepartemen.forEach(function(d) {
+          optionsHtml += `<option value="${d.alias}">${d.alias} - ${d.nama}</option>`;
+      });
+
+      var htmlTemplate = `
+          <div class="card bg-light border mb-3 row-container" id="row_${rowId}">
+              <div class="card-body pt-3 pb-3">
+                  <div class="d-flex justify-content-between mb-2">
+                      <h6 class="card-title text-dark p-0 m-0" style="font-size: 1rem;">
+                          <i class="bi bi-building"></i> Pilihan Unit Audit
+                      </h6>
+                      <button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="removeRow('${rowId}')">
+                          <i class="bi bi-trash"></i> Hapus
+                      </button>
+                  </div>
+
+                  <div class="row">
+                      <div class="col-md-5">
+                          <div class="form-group mb-2">
+                              <label class="small fw-bold mb-1 text-muted">Departemen</label>
+                              <select class="form-select select-dept-dynamic" required>
+                                  ${optionsHtml}
+                              </select>
+                          </div>
+                      </div>
+
+                      <div class="col-md-7">
+                          <div class="form-group">
+                              <label class="small fw-bold mb-1 text-muted">Unit (Checklist satu atau lebih)</label>
+                              <div class="unit-wrapper border bg-white p-2 rounded" style="height: 150px; overflow-y: auto;">
+
+                                  <div class="d-flex align-items-center justify-content-center h-100 msg-loading text-muted small">
+                                      <span>&larr; Pilih departemen terlebih dahulu</span>
+                                  </div>
+
+                                  <div class="unit-checkboxes-area"></div>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+          </div>
+      `;
+
+      $('#dynamic_area').append(htmlTemplate);
+  }
+
+  function removeRow(id) {
+      if ($('.row-container').length > 1) {
+          $('#row_' + id).remove();
+      } else {
+          alert("Minimal harus ada satu input departemen.");
+      }
+  }
+
+  $(document).on('change', '.select-dept-dynamic', function() {
+      var selectedDeptAlias = $(this).val();
+
+      var parentRow = $(this).closest('.row-container');
+      var unitArea = parentRow.find('.unit-checkboxes-area');
+      var loadingMsg = parentRow.find('.msg-loading');
+
+      unitArea.empty();
+
+      loadingMsg.removeClass('d-none');
+      loadingMsg.html('Loading data...');
+
+      $.getJSON('/get_unit', { alias: selectedDeptAlias }, function(data) {
+
+          loadingMsg.addClass('d-none');
+
+          if (data.length === 0) {
+              loadingMsg.removeClass('d-none');
+              loadingMsg.html('<span class="text-danger">Tidak ada unit ditemukan</span>');
+              return;
+          }
+
+          $.each(data, function(key, val) {
+              var compositeValue = selectedDeptAlias + '|' + val.nama_unit;
+              var uniqueId = 'chk_' + Date.now() + '_' + key;
+
+              var checkboxHtml = `
+                  <div class="form-check">
+                      <input class="form-check-input" type="checkbox" name="unit" value="${compositeValue}" id="${uniqueId}">
+                      <label class="form-check-label" for="${uniqueId}" style="cursor: pointer;">
+                          ${val.nama_unit}
+                      </label>
+                  </div>
+              `;
+              unitArea.append(checkboxHtml);
+          });
+
+      }).fail(function() {
+          loadingMsg.removeClass('d-none');
+          loadingMsg.html('<span class="text-danger">Gagal mengambil data unit.</span>');
+      });
+  });
+</script>
+{% endblock %}

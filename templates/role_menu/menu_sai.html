@@ -1,0 +1,109 @@
+<!-- MENU SAI -->
+<li class="nav-item">
+    <a class="nav-link collapsed" data-bs-target="#sai-nav" data-bs-toggle="collapse" href="#">
+        <i class="bi bi-grid"></i><span>SAI</span><i class="bi bi-chevron-down ms-auto"></i>
+    </a>
+    <ul id="sai-nav" class="nav-content collapse" data-bs-parent="#sidebar-nav">
+
+        <!-- Form Section -->
+        <li class="nav-item">
+            <a class="nav-link collapsed" data-bs-target="#form-sai-nav" data-bs-toggle="collapse" href="#form-sai-nav">
+                <i class="bi bi-journal-text" style="font-size: 15px;"></i><span>Forms</span><i class="bi bi-chevron-down ms-auto mx-3" style="font-size: 15px;"></i>
+            </a>
+            <ul id="form-sai-nav" class="collapse">
+                
+                {% if 'Audit Monitoring' in role or 'Auditee' in role or 'Anggota' in role or 'Ketua Tim' in role or 'VP Audit Internal' in role or 'Admin Audit' in role or 'admin' in role %}
+                <!-- Dashboard Tindak Lanjut -->
+                <li>
+                    <a href="{{ url_for('sai_routes.dashboard_tindak_lanjut') }}">
+                        <i class="bi bi-circle"></i><span>Dashboard Monitoring</span>
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if 'Admin Audit' in role or 'admin' in role %}
+                <!-- Form Nama Penugasan Audit -->
+                <li>
+                    <a href="/nama_penugasan_audit">
+                        <i class="bi bi-circle"></i><span>Form Nama Penugasan Audit</span>
+                    </a>
+                </li>
+                <!-- End Nama Penugasan Audit -->
+                {% endif %}
+                
+                {% if 'Anggota' in role or 'admin' in role %}
+                <!-- Form Kertas Kerja -->
+                <li>
+                    <a href="/kertas_kerja">
+                        <i class="bi bi-circle"></i><span>Form Kertas Kerja (Anggota)</span>
+                    </a>
+                </li>
+                <!-- End Kertas Kerja -->
+                {% endif %}
+                
+                {% if 'Ketua Tim' in role or 'admin' in role %}
+                <!-- Form Kertas Kerja Ketua -->
+                <li>
+                    <a href="/kertas_kerja_ketua">
+                        <i class="bi bi-circle"></i><span>Form Kertas Kerja (Ketua) </span>
+                    </a>
+                </li>
+                <!-- End Kertas Kerja Ketua -->
+                {% endif %}
+                
+                {% if 'Ketua Tim' in role or 'admin' in role or 'Anggota' in role or 'VP Audit Internal' in role %}
+                <!-- Form Draft Temuan -->
+                <li>
+                    <a href="/draft_temuan">
+                        <i class="bi bi-circle"></i><span>Form Draft Temuan</span>
+                    </a>
+                </li>
+                <!-- End Draft Temuan -->
+                {% endif %}
+                
+                
+                {% if 'admin' in role or 'Auditee' in role or 'VP Audit Internal' in role or 'Ketua Tim' in role %}
+                <!-- Draft Temuan Auditee -->
+                <li>
+                    <a href="/draft_temuan_auditee">
+                        <i class="bi bi-circle"></i><span>Form Tanggapan</span>
+                    </a>
+                </li>
+                <!-- End Draft Temuan Auditee -->
+                {% endif %}
+                
+                {% if 'admin' in role or 'Auditee' in role or 'Audit Monitoring' in role or 'Ketua Tim' in role or 'Anggota' in role or 'VP Audit Internal' in role %}
+                <!-- Draft Tindak Lanjut -->
+                <li>
+                    <a href="/draft_tindak_lanjut">
+                        <i class="bi bi-circle"></i><span>Form Draft Tindak Lanjut</span>
+                    </a>
+                </li>
+                <!-- End Draft Tindak Lanjut -->
+                {% endif %}
+
+                {% if 'admin' in role or 'Admin Audit' in role %}
+                <!-- Setting Departement -->
+                <li>
+                    <a href="/setting_departement">
+                        <i class="bi bi-circle"></i><span>Setting Departement</span>
+                    </a>
+                </li>
+                <!-- End Setting Departement -->
+                
+                <!-- Setting Unit -->
+                <li>
+                    <a href="/setting_unit">
+                        <i class="bi bi-circle"></i><span>Setting Unit</span>
+                    </a>
+                </li>
+                <!-- End Setting Unit -->
+                {% endif %}
+
+            </ul>
+        </li>
+        <!-- End Form -->
+        
+    </ul>
+</li>
+<!-- END MENU SAI -->

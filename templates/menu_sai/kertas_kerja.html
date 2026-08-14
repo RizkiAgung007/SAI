@@ -1,0 +1,312 @@
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+<script type="text/javascript">
+    $(function(){
+        $('#tahun').on('change', function (e) { 
+            e.preventDefault()
+            $('#nama_penugasan').empty()
+
+            load_nama_penugasan()
+        })
+    })
+
+    function load_nama_penugasan() {
+        $.getJSON('/get_nama_penugasan', {
+            years : $('#tahun').find(':selected').val()
+        }, function(data) {
+            var opt = $('<option/>');
+            opt.attr('value', this.year).text('Pilih salah satu opsi..');
+            opt.prop('disabled', true);
+            opt.prop('selected', true);
+            $('#nama_penugasan').append(opt);
+
+            $(data).each(function(){
+                var option = $('<option />');
+                option.attr('value', this.nama_penugasan).text(this.nama_penugasan);
+                
+                $('#nama_penugasan').append(option);
+            })
+
+            $('#nama_penugasan').prop('disabled', false)
+        })
+    }
+
+    function Add(){
+        document.getElementById('add_form').style.display = 'block'
+        console.log('Add')
+    }
+    function Edit() {
+        let tahun           = document.getElementById('tahun').value
+        let namaPenugasan   = document.getElementById('nama_penugasan').value
+        
+        window.location.href = 'http://127.0.0.1:8000/form_kertas_kerja?id_worksheet='+namaPenugasan
+    }
+    
+    function Close(){
+        document.getElementById('add_form').style.display = 'none'
+        console.log('Close')
+    }
+    
+    function View(){
+        let namaPenugasan   = document.getElementById('nama_penugasan').value
+        
+        window.location.href = 'http://127.0.0.1:8000/form_kertas_kerja?id_worksheet='+namaPenugasan
+    }
+    
+    function Review(){
+        let namaPenugasan   = document.getElementById('nama_penugasan').value
+        
+        window.location.href = 'http://127.0.0.1:8000/form_kertas_kerja?id_worksheet='+namaPenugasan
+        console.log('Review')
+    }
+
+    $(function(){
+        $('#nama_penugasan_form').on('change', function (e) { 
+            e.preventDefault()
+            load_get_data_npa()
+        })
+    })
+
+    function load_get_data_npa(){
+        $.getJSON('/get_data_npa', {
+            id_npa : $('#nama_penugasan_form').find(':selected').val()
+        }, function(data) {
+            
+            $(data).each(function(){
+                document.getElementById('evidence').innerHTML = ''
+
+                document.getElementById('get_nama_penugasan').value             = this.nama_penugasan
+                document.getElementById('tahun_kk').value                       = this.tahun
+                document.getElementById('ketua_tim').value                      = this.ketua_tim
+                document.getElementById('auditor').value                        = this.auditor
+                document.getElementById('periode_audit_start_date').value       = this.periode_audit_start_date
+                document.getElementById('periode_audit_end_date').value         = this.periode_audit_end_date
+                document.getElementById('pelaksanaan_audit_start_date').value   = this.pelaksanaan_audit_start_date
+                document.getElementById('pelaksanaan_audit_end_date').value     = this.pelaksanaan_audit_end_date
+                
+                for (let index = 0; index < this.evidence.length; index++) {
+                    let input_evidence = '<input type="text" name="evidence" value="'+this.evidence[index]+'" hidden>'
+                    let evidence = '<a href="/static/folder/sai/'+ this.evidence[index] +'">'+ (index+1) +'. '+ this.evidence[index] +'</a></br>'
+                    document.getElementById('evidence').innerHTML += evidence
+                    document.getElementById('evidence').innerHTML += input_evidence
+                }
+            })
+        })
+    }
+</script>
+
+{% extends "layout.html" %}
+{% block title %} JOSUA - Form Kertas Kerja {% endblock %}
+
+{% block content %}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Form Kertas Kerja</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/dashboard">Home</a></li>
+                <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+                <li class="breadcrumb-item active"><a href="#">Form Kertas Kerja</a></li>
+            </ol>
+        </nav>
+    </div>
+    
+    <form action="/kertas_kerja" method="POST" enctype="multipart/form-data">
+        <section class="section">
+            <div class="container-fluid">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Cari Kertas Kerja</h5>
+
+                                <div class="row g-3">
+
+                                    <div class="form-floating mb-3 col-md-3">
+                                        <select class="form-select" id="tahun" name="tahun" aria-label="Floating label select example" required>
+                                        <option selected disabled value="">Tahun</option>
+                                            {% for year in years %}
+                                            <option value="{{ year }}">{{ year }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <label for="tahun">Tahun</label>
+                                    </div>
+
+                                    <div class="form-floating mb-3 col-md-4">
+                                        <select class="form-select" id="nama_penugasan" name="nama_penugasan" aria-label="Floating label select example" required disabled>
+                                        <option selected disabled value="">-- Pilih Nama Penugasan Audit --</option>
+                                            
+                                        </select>
+                                        <label for="nama_penugasan">Nama Penugasan Audit</label>
+                                    </div>
+
+                                </div>
+
+                                <a href="#add_form" class="btn btn-primary col-md-2 m-1" onclick="Add()"><i class="fa-solid fa-plus"></i> Tambah</a>
+                                <button type="submit" class="btn btn-success col-md-2 m-1"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+
+                                {% if kkas != None %}
+                                <div style="overflow-x: auto; margin-top: 10px;">
+                                    <table class="table table-hover" id="table-phase">
+                                        <thead>
+                                            <th>No.</th>
+                                            <th>Stages</th>
+                                            <th>Tahun</th>
+                                            <th>Nomor & Nama Penugasan Audit</th>
+                                            <th>Auditor</th>
+                                            <th>Action</th>
+                                        </thead>
+                                        <tbody>
+                                            {% for kka in kkas %}
+                                            <tr>
+                                                <td>{{loop.index}}</td>
+                                                <td>{{kka[4]}}</td>
+                                                <td>{{kka[2]}}</td>
+                                                <td>{{kka[1]}}</td>
+                                                <td>{{kka[3]}}</td>
+                                                <td>
+                                                    {% if kka[4] == 'On Progress' or kka[4] == 'Rejected' %}
+                                                    <a href="/form_kertas_kerja?id_worksheet={{kka[0]}}" class="btn btn-warning" title="Edit"><i class="fa-solid fa-pen-to-square"></i></a>
+                                                    {% endif %}
+                                                    <a href="/form_view_kertas_kerja?id_worksheet={{kka[0]}}" class="btn btn-success" title="View"><i class="fa-solid fa-eye"></i></a>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+    </form>
+
+    <div class="form-popup" id="add_form" style="display: none;">
+        <form method="POST" action="/tambah_kertas_kerja" enctype="multipart/form-data">
+            <section class="section">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-lg-12">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 class="card-title">Tambah Kertas Kerja</h5>
+    
+                                    <div class="row g-3 mb-2">
+                                        <input type="text" name="get_nama_penugasan" id="get_nama_penugasan" hidden>
+                                        <div class="col-md-3 mb-3 d-flex align-items-center">
+                                            <label for="">Nomor & Nama Penugasan Audit :</label>
+                                        </div>
+                                        <div class="mb-3 col-md-3">
+                                            <select
+                                                name="nama_penugasan_form"
+                                                id="nama_penugasan_form"
+                                                class="form-select"
+                                                required
+                                            >
+                                                <option selected disabled value="">
+                                                    -- Pilih Nama Penugasan --
+                                                </option>
+                                                {% for n in npa %}
+                                                <option value="{{n[0]}}">{{n[1]}} - {{n[3]}}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        
+                                        <div class="col-1"></div>
+
+                                        <div class="col-md-2 mb-3 d-flex align-items-center">
+                                            <label for="tahun">Tahun :</label>
+                                        </div>
+                                        <div class="mb-2 col-md-3">
+                                            <input type="text" name="tahun" class="form-control" id="tahun_kk" placeholder="Tahun" readonly>
+                                        </div>
+                                        
+                                    </div>
+                                    
+                                    <div class="row mb-2">
+                                        <div class="col-md-3 mb-3 d-flex align-items-center">
+                                            <label for="tahun">Ketua Tim Audit :</label>
+                                        </div>
+                                        <div class="mb-2 col-md-3">
+                                            <input type="text" class="form-control" name="ketua_tim" id="ketua_tim" placeholder="Ketua Tim" readonly>
+                                        </div>
+                                        <div class="col-1"></div>
+                                        <div class="col-md-2 mb-3 d-flex align-items-center">
+                                            <label for="auditor">Auditor :</label>
+                                        </div>
+                                        <div class="mb-2 col-md-3">
+                                            <input type="text" name="auditor" class="form-control" id="auditor" placeholder="Auditor" readonly>
+                                        </div>
+                                    </div>
+
+                                    <div class="row mb-2">
+
+                                        <div class="col-md-3">
+                                            <label for="">Periode Audit : </label>
+                                        </div>
+                                        <div class="mb-3 col-md-3">
+                                            <input type="date" name="start_periode" class="form-control" id="periode_audit_start_date" placeholder="Start Periode Audit" readonly>
+                                        </div>
+                                        <div class="col-md-1">s/d</div>
+                                        <div class="mb-3 col-md-3">
+                                            <input type="date" name="end_periode" class="form-control" id="periode_audit_end_date" placeholder="End Periode Audit" readonly>
+                                        </div>
+
+                                    </div>
+
+                                    <div class="row mb-2">
+
+                                        <div class="col-md-3">
+                                            <label for="">Pelaksanaan Audit : </label>
+                                        </div>
+                                        <div class="mb-3 col-md-3">
+                                            <input type="date" name="start_pelaksanaan" class="form-control" id="pelaksanaan_audit_start_date" placeholder="Start Pelaksanaan Audit" readonly>
+                                        </div>
+                                        <div class="col-md-1">s/d</div>
+                                        <div class="mb-3 col-md-3">
+                                            <input type="date" name="end_pelaksanaan" class="form-control" id="pelaksanaan_audit_end_date" placeholder="End Pelaksanaan Audit" readonly>
+                                        </div>
+
+                                    </div>
+
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <table>
+                                                 <tr>
+                                                     <td style="vertical-align: top;">Evidence</td>
+                                                     <td style="vertical-align: top;">:</td>
+                                                     <td>
+                                                         <table>
+                                                             <tr id="evidence">
+                                                                 
+                                                             </tr>
+                                                         </table>
+                                                     </td>
+                                                 </tr>
+                                            </table>
+                                         </div>
+                                    </div>
+
+                                    <div class="row d-flex justify-content-between">
+                                        <a class="btn btn-danger col-md-3" onclick="Close()">Close</a>
+                                        <button class="btn btn-primary col-md-3" type="submit">Tambah</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+    
+                    </div>
+                </div>
+            </section>
+        </form>
+    </div>
+
+</main>  
+<script>
+                    
+</script>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "layout.html" %}
+{% block title %}SAI - Dashboard{% endblock %}
+{% block content %}
+<main id="main" class="main">
+  <div class="pagetitle">
+    <h1>Dashboard</h1>
+    <nav>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('sai_routes.dashboard_tindak_lanjut') }}">Home</a></li>
+        <li class="breadcrumb-item active">Dashboard</li>
+      </ol>
+    </nav>
+  </div>
+  <section class="section">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Selamat datang, {{ user_name }}</h5>
+        <p>Email: {{ user_email }}</p>
+        <p>Role: {{ role }}{% if org %} · {{ org }}{% endif %}</p>
+        <a href="{{ url_for('sai_routes.dashboard_tindak_lanjut') }}" class="btn btn-primary">
+          Buka Dashboard Tindak Lanjut
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}

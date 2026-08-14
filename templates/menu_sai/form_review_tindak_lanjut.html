@@ -1,0 +1,939 @@
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+<script type="text/javascript">
+  $(function () {
+    $("#dept").on("change", function (e) {
+      e.preventDefault();
+      $("#unit").empty();
+
+      var dept = $("#dept").find(":selected").val().split("-");
+      var id = dept[0];
+      var nama = dept[1];
+      var alias = dept[2];
+
+      $("#get_dept").val(alias);
+      load_unit(id);
+    });
+  });
+
+  function load_unit(id) {
+    $.getJSON(
+      "/get_unit",
+      {
+        id_dept: id,
+      },
+      function (data) {
+        var opt = $("<option/>");
+        opt.attr("value", this.nama_unit).text("Unit");
+        opt.prop("disabled", true);
+        opt.prop("selected", true);
+        $("#unit").append(opt);
+
+        $(data).each(function () {
+          var option = $("<option />");
+          option.attr("value", this.nama_unit).text(this.nama_unit);
+
+          $("#unit").append(option);
+        });
+
+        $("#unit").prop("disabled", false);
+      },
+    );
+  } 
+</script>
+
+{% extends "layout.html" %} {% block title %} JOSUA - Form Review Tindak Lanjut
+{% endblock %} {% block content %}
+<main id="main" class="main">
+  {% set current_rekom_status = rekomendasi[0]['status_rekomendasi'] or '' %} {%
+  set is_editable = ('Ketua Tim' in role or 'Admin Audit' in role or 'VP Audit Internal' in role or 'Audit Monitoring' in role) %} 
+  {% set selesai = 'VP Audit Internal' in role %} 
+  {% set show_selesai = 'Tindak Lanjut Approved by Ketua Tim' in current_rekom_status %}
+
+  <div class="pagetitle">
+    <h1>Form Review Tindak Lanjut</h1>
+    <nav>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/dashboard">Home</a></li>
+        <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+        <li class="breadcrumb-item active">
+          <a href="#"></a>Form Review Tindak Lanjut
+        </li>
+      </ol>
+    </nav>
+  </div>
+
+  <form
+    action="/assign_tindak_lanjut"
+    method="POST"
+    enctype="multipart/form-data"
+  >
+    <section class="section">
+      <div class="container-fluid">
+        <div class="row">
+          <div class="col-lg-12">
+            <div class="card">
+              <div class="card-body">
+                <h5 class="card-title d-flex justify-content-between">
+                  Form Review Tindak Lanjut
+                </h5>
+
+                <input
+                  type="text"
+                  name="id_draft"
+                  value="{{id_draft}}"
+                  hidden
+                />
+                <input
+                  type="text"
+                  name="nama_penugasan"
+                  id="nama_penugasan"
+                  value="{{draft[0][0]}}"
+                  hidden
+                />
+                <input
+                  type="text"
+                  name="id_rekomendasi"
+                  id="id_rekomendasi"
+                  value="{{id_rekomendasi}}"
+                  hidden
+                />
+
+                <div class="row mb-3">
+                  <div class="col-md-3">
+                    <label for="" style="margin-top: 4px"
+                      >Nama Penugasan Audit</label
+                    >
+                  </div>
+                  <div class="col-md-3 mb-3">
+                    <input
+                      type="text"
+                      class="form-control"
+                      name="list_nama_penugasan"
+                      value="{{draft[0][0]}}"
+                      disabled
+                    />
+                    <!-- <select name="list_nama_penugasan" id="list_nama_penugasan" class="form-select">
+                                                <option value="" selected disabled>-- Pilih Opsi --</option>
+                                                {% for work in worksheet %}
+                                                <option value="{{work[0]}}-{{work[1]}}-{{work[3]}}-{{work[9]}}">{{ work[1] }}</option>
+                                                {% endfor %}
+                                            </select> -->
+                  </div>
+
+                  <div class="col-md-2"></div>
+
+                  <div class="col-md-4">
+                    <div class="row mb-3">
+                      <div class="col-md-6">
+                        <label for="" style="margin-top: 4px">Ketua Tim</label>
+                      </div>
+                      <div class="col-md-6">
+                        <input
+                          type="text"
+                          class="form-control"
+                          id="ketuaTim"
+                          name="ketua_tim"
+                          placeholder="Ketua Tim"
+                          value="{{draft[0][1]}}"
+                          disabled
+                        />
+                      </div>
+                    </div>
+                    <div class="row">
+                      <div class="col-md-6">
+                        <label for="" style="margin-top: 4px">Anggota</label>
+                      </div>
+                      <div class="col-md-6">
+                        <input
+                          type="text"
+                          class="form-control"
+                          id="anggota"
+                          name="update_person"
+                          placeholder="Anggota"
+                          value="{{draft[0][2]}}"
+                          disabled
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row">
+                  <div class="col-md-3 mb-3">
+                    <div class="form-floating">
+                      <select
+                        name="kategori_isu"
+                        id="kategori_isu"
+                        class="form-select"
+                        disabled
+                      >
+                        <option value="" selected disabled>
+                          -- Pilih Opsi --
+                        </option>
+                        {% for kategori in kategori_isu %}
+                        <option value="{{kategori[1]}}">
+                          {{ kategori[1] }}
+                        </option>
+                        {% endfor %}
+                      </select>
+                      <label for="">Kategori Isu</label>
+                    </div>
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <div class="form-floating">
+                      <select
+                        name="jenis_resiko"
+                        id="jenis_resiko"
+                        class="form-select"
+                        disabled
+                      >
+                        <option value="" selected disabled>
+                          -- Pilih Opsi --
+                        </option>
+                        {% for jenis in jenis_resiko %}
+                        <option value="{{jenis[1]}}">{{ jenis[1] }}</option>
+                        {% endfor %}
+                      </select>
+                      <label for="">Jenis Risiko</label>
+                    </div>
+                  </div>
+                  <div class="col-md-3 mb-3">
+                    <div class="form-floating">
+                      <select
+                        name="rating_resiko"
+                        id="rating_resiko"
+                        class="form-select"
+                        disabled
+                      >
+                        <option value="" selected disabled>
+                          -- Pilih Opsi --
+                        </option>
+                        {% for rating in rating_resiko %}
+                        <option value="{{rating[1]}}">{{ rating[1] }}</option>
+                        {% endfor %}
+                      </select>
+                      <label for="">Rating Risiko</label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row mb-4">
+                  <div class="col-md-3 mb-3">
+                    <label for="">Kegiatan</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="floatingName"
+                      name="kegiatan"
+                      placeholder="Kegiatan"
+                      value="{{draft[0][5]}}"
+                      disabled
+                    />
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <label for="">Hasil Observasi</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="floatingName"
+                      name="hasil_observasi"
+                      placeholder="Hasil Observasi"
+                      value="{{draft[0][6]}}"
+                      disabled
+                    />
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <label for="">Kriteria</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="floatingName"
+                      name="kriteria"
+                      placeholder="Kriteria"
+                      value="{{draft[0][7]}}"
+                      disabled
+                    />
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <label for="">Kondisi</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="floatingName"
+                      name="kondisi"
+                      placeholder="Kondisi"
+                      value="{{draft[0][8]}}"
+                      disabled
+                    />
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <label for="">Penyebab</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="floatingName"
+                      name="penyebab"
+                      placeholder="Penyebab"
+                      value="{{draft[0][9]}}"
+                      disabled
+                    />
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <label for="">Dampak</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="floatingName"
+                      name="dampak"
+                      placeholder="Dampak"
+                      value="{{draft[0][10]}}"
+                      disabled
+                    />
+                  </div>
+                </div>
+
+                <div class="row mb-3">
+                  <div class="col-md-6 mb-3">
+                    <label for="">Rekomendasi</label>
+                    <div>
+                      <input
+                        type="text"
+                        class="form-control"
+                        id="floatingName"
+                        value="{{rekomendasi[0][1]}}"
+                        name="rekomendasi"
+                        placeholder="Rekomendasi"
+                        disabled
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row mb-3">
+                  <div class="col-md-6 mb-3">
+                    <label for="">Correction Plan (CP)</label>
+                    <div class="">
+                      <input
+                        type="text"
+                        class="form-control"
+                        id="floatingName"
+                        value="{{rekomendasi[0][2]}}"
+                        name="correction_plan"
+                        placeholder="Correction Plan"
+                        disabled
+                      />
+                    </div>
+                  </div>
+
+                  <div class="col-md-6 mb-2">
+                    <label for="">Corrective Action Plan (CAP)</label>
+                    <div class="">
+                      <input
+                        type="text"
+                        class="form-control"
+                        id="floatingName"
+                        value="{{rekomendasi[0][7]}}"
+                        name="corrective_action_plan"
+                        placeholder="Corrective Action Plan"
+                        disabled
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row mb-2">
+                  <div class="col-md-6 mb-3">
+                    <label for="">Target Date (CP)</label>
+                    <div class="">
+                      <input
+                        type="date"
+                        class="form-control"
+                        id="target_plan_date"
+                        value="{{rekomendasi[0][3]}}"
+                        name="target_date_cp"
+                        placeholder="Target Date"
+                        disabled
+                      />
+                    </div>
+                  </div>
+
+                  <div class="col-md-6 mb-2">
+                    <label for="">Target Date (CAP)</label>
+                    <div class="">
+                      <input
+                        type="date"
+                        class="form-control"
+                        id="target_action_date"
+                        value="{{rekomendasi[0][8]}}"
+                        name="target_date_cap"
+                        placeholder="Target Action Plan"
+                        disabled
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row mb-3">
+                  <div class="col-md-6 mb-2">
+                    <label for="">Penanggung Jawab (CP)</label>
+                    <input
+                      type="text"
+                      name="get_dept_cp"
+                      id="get_dept_cp"
+                      value="{{rekomendasi[0][6]}}"
+                      hidden
+                    />
+                    <div class="row">
+                      <div class="col-6">
+                        <input
+                          type="text"
+                          name=""
+                          id=""
+                          class="form-control"
+                          value="{{rekomendasi[0][4]}}"
+                          disabled
+                        />
+                      </div>
+                      <div class="col-6">
+                        <input
+                          type="text"
+                          name=""
+                          id=""
+                          class="form-control"
+                          value="{{rekomendasi[0][5]}}"
+                          disabled
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="col-md-6 mb-2">
+                    <label for="">Penanggung Jawab (CAP)</label>
+                    <input
+                      type="text"
+                      name="get_dept_cap"
+                      id="get_dept_cap"
+                      value="{{rekomendasi[0][6]}}"
+                      hidden
+                    />
+                    <div class="row">
+                      <div class="col-6">
+                        <input
+                          type="text"
+                          name=""
+                          id=""
+                          class="form-control"
+                          value="{{rekomendasi[0][9]}}"
+                          disabled
+                        />
+                      </div>
+                      <div class="col-6">
+                        <input
+                          type="text"
+                          name=""
+                          id=""
+                          class="form-control"
+                          value="{{rekomendasi[0][10]}}"
+                          disabled
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="row mb-3">
+                  <div class="col-md-6">
+                    <label for="status_cp">Status (CP)</label>
+                    <select
+                      class="form-select"
+                      name="status_cp"
+                      id="status_cp"
+                      {% if not is_editable %}
+                      disabled
+                      {% endif %}
+                    >
+                      <option value="" selected disabled>
+                        -- Status (CP) --
+                      </option>
+                      <option value="Proses">Proses</option>
+                      <option value="Overdue">Overdue</option>
+                      {% if show_selesai %}
+                      <option value="Selesai">Selesai</option>
+                      {% endif %}
+                    </select>
+
+                    {% if not is_editable %}
+                    <input
+                      type="hidden"
+                      name="status_cp"
+                      value="{{rekomendasi[0][X]}}"
+                    />
+                    {% endif %}
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="status_cap">Status (CAP)</label>
+                    <select
+                      class="form-select"
+                      name="status_cap"
+                      id="status_cap"
+                      {% if not is_editable %}
+                      disabled
+                      {% endif %}
+                    >
+                      <option value="" selected disabled>
+                        -- Status (CAP) --
+                      </option>
+                      <option value="Proses">Proses</option>
+                      <option value="Overdue">Overdue</option>
+                      {% if show_selesai %}
+                      <option value="Selesai">Selesai</option>
+                      {% endif %}
+                    </select>
+
+                    {% if not is_editable %}
+                    <input
+                      type="hidden"
+                      name="status_cap"
+                      value="{{rekomendasi[0][11]}}"
+                    />
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="row mb-3">
+                  <div class="col-md-6">
+                    <label for="">Update Progress (CP)</label>
+                    <div class="row">
+                      <div class="col-md-6">
+                        <label for="">Sebelum</label>
+                        {% if len_progress_cp == 2 %}
+                        <input
+                          type="text"
+                          class="form-control"
+                          id="floatingName"
+                          value="{{progress_cp[1][2]}}"
+                          name="update_progress_cp"
+                          placeholder="Update Progress (CP)"
+                          disabled
+                        />
+                        {% else %}
+                        <input
+                          type="text"
+                          class="form-control"
+                          id="floatingName"
+                          value=""
+                          name="update_progress_cp"
+                          placeholder="Update Progress (CP)"
+                          disabled
+                        />
+                        {% endif %}
+                      </div>
+                      <div class="col-md-6">
+                        <label for="">Saat ini</label>
+                        {% if len_progress_cp > 0 %}
+                        <input
+                          type="text"
+                          class="form-control"
+                          id="floatingName"
+                          value="{{progress_cp[0][2]}}"
+                          name="update_progress_cp"
+                          placeholder="Update Progress (CP)"
+                          disabled
+                        />
+                        {% else %}
+                        <input
+                          type="text"
+                          class="form-control"
+                          id="floatingName"
+                          value=""
+                          name="update_progress_cp"
+                          placeholder="Update Progress (CP)"
+                          disabled
+                        />
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <label for="">Update Progress (CAP)</label>
+                    <div class="row">
+                      <div class="col-md-6">
+                        <label for="">Sebelum</label>
+                        {% if len_progress_cap == 2 %}
+                        <input
+                          type="text"
+                          class="form-control"
+                          id="floatingName"
+                          value="{{progress_cap[1][2]}}"
+                          name="update_progress_cap"
+                          placeholder="Update Progress (CAP)"
+                          disabled
+                        />
+                        {% else %}
+                        <input
+                          type="text"
+                          class="form-control"
+                          id="floatingName"
+                          value=""
+                          name="update_progress_cap"
+                          placeholder="Update Progress (CAP)"
+                          disabled
+                        />
+                        {% endif %}
+                      </div>
+                      <div class="col-md-6">
+                        <label for="">Saat ini</label>
+                        {% if len_progress_cap > 0 %}
+                        <input
+                          type="text"
+                          class="form-control"
+                          id="floatingName"
+                          value="{{progress_cap[0][2]}}"
+                          name="update_progress_cap"
+                          placeholder="Update Progress (CAP)"
+                          disabled
+                        />
+                        {% else %}
+                        <input
+                          type="text"
+                          class="form-control"
+                          id="floatingName"
+                          value=""
+                          name="update_progress_cap"
+                          placeholder="Update Progress (CAP)"
+                          disabled
+                        />
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row mb-3">
+                  <div class="col-md-6 mb-3">
+                    <div style="overflow-x: auto; height: 150px">
+                      <table class="table table-hover" id="table-task-cp">
+                        <thead>
+                          <th>No.</th>
+                          <th>Evidence</th>
+                          <th></th>
+                        </thead>
+                        <tbody>
+                          {% for cp in evidence_cp %}
+                          <tr>
+                            <td>{{loop.index}}</td>
+                            <td>
+                              <a href="/static/folder/sai/{{cp[2]}}"
+                                >{{cp[2]}}</a
+                              >
+                            </td>
+                          </tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="col-md-6 mb-3">
+                    <div style="overflow-x: auto; height: 150px">
+                      <table class="table table-hover" id="table-task-cap">
+                        <thead>
+                          <th>No.</th>
+                          <th>Evidence</th>
+                          <th></th>
+                        </thead>
+                        <tbody>
+                          {% for cap in evidence_cap %}
+                          <tr>
+                            <td>{{loop.index}}</td>
+                            <td>
+                              <a href="/static/folder/sai/{{cap[2]}}"
+                                >{{cap[2]}}</a
+                              >
+                            </td>
+                          </tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row mb-3">
+                  <div class="col-md-3">
+                    <label for="">Comment</label>
+                    {% if rekomendasi[0][13] != None %}
+                    <textarea
+                      name="comment"
+                      id="form-control"
+                      cols="30"
+                      rows="2"
+                      style="padding: 5px"
+                    >
+{{ rekomendasi[0][13] }}</textarea
+                    >
+                    {% else %}
+                    <textarea
+                      name="comment"
+                      id="form-control"
+                      cols="30"
+                      rows="2"
+                      style="padding: 5px"
+                    ></textarea>
+                    {% endif %}
+                  </div>
+                </div>
+
+                <div class="d-flex justify-content-between mt-4">
+                  <a href="/draft_tindak_lanjut" class="btn btn-danger">Back</a>
+
+                  {% if 'Auditee' in role %}
+                  <a
+                    href="/form_tindak_lanjut_auditee?id_rekomendasi={{id_rekomendasi}}&id_draft={{id_draft}}"
+                    class="btn btn-primary"
+                  >
+                    <i class="bi bi-pencil-square"></i> Update Tindak Lanjut
+                  </a>
+                  {% endif %} {% if 'Tindak Lanjut Submitted' in
+                  (rekomendasi[0]['status_rekomendasi'] or '') and ('Anggota' in
+                  role) %}
+                  <div class="d-flex gap-2">
+                    <button
+                      type="submit"
+                      formaction="/reject_auditor_tindak_lanjut"
+                      class="btn btn-warning"
+                      onclick="
+                        return confirm('Yakin ingin Reject sebagai Auditor?');
+                      "
+                    >
+                      Assign
+                    </button>
+
+                    <button
+                      type="submit"
+                      formaction="/approve_auditor_tindak_lanjut"
+                      formmethod="GET"
+                      class="btn btn-success"
+                      onclick="
+                        return confirm(
+                          'Yakin ingin Review dan kirim ke Ketua Tim?',
+                        );
+                      "
+                    >
+                      Review
+                    </button>
+                  </div>
+                  {% elif 'Tindak Lanjut Approved by Auditor' in
+                  (rekomendasi[0]['status_rekomendasi'] or '') and ('Ketua Tim'
+                  in role or 'admin' in role) %}
+                  <div class="d-flex gap-2">
+                    <button
+                      type="submit"
+                      formaction="/rejected_ketua_tindak_lanjut"
+                      class="btn btn-warning"
+                      onclick="
+                        return confirm('Yakin ingin Reject sebagai Ketua Tim?');
+                      "
+                    >
+                      Assign
+                    </button>
+
+                    <button
+                      type="submit"
+                      formaction="/approved_ketua_tindak_lanjut"
+                      formmethod="GET"
+                      class="btn btn-success"
+                      onclick="
+                        return confirm('Yakin ingin Approve dan kirim ke VP?');
+                      "
+                    >
+                      Approve
+                    </button>
+                  </div>
+
+                  {% elif 'Tindak Lanjut Approved by Ketua Tim' in
+                  (rekomendasi[0]['status_rekomendasi'] or '') and ('VP Audit Internal' in role or 'admin' in role) %}
+                  <div class="d-flex gap-2">
+                    <button
+                      type="submit"
+                      formaction="/rejected_vp_tindak_lanjut"
+                      class="btn btn-warning"
+                      onclick="
+                        return confirm('Yakin ingin Reject sebagai VP?');
+                      "
+                    >
+                      Assign
+                    </button>
+
+                    <button
+                      type="submit"
+                      formaction="/approved_vp_tindak_lanjut"
+                      formmethod="GET"
+                      class="btn btn-success"
+                      onclick="return confirm('Yakin ingin Approve Final?');"
+                    >
+                      Approve
+                    </button>
+                  </div>
+
+                  {% else %} {% if 'Auditee' not in role %}
+                  <button type="button" class="btn btn-secondary" disabled>
+                    Status: {{ rekomendasi[0]['status_rekomendasi'] or 'Belum
+                    Submit' }}
+                  </button>
+                  {% endif %} {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </form>
+  {% endblock %} {% block page_specific_scripts %}
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const textCp = "{{ rekomendasi[0][2] }}";
+      const textCap = "{{ rekomendasi[0][7] }}";
+      const statusCp = document.getElementById("status_cp");
+      const statusCap = document.getElementById("status_cap");
+
+      function applyStatus() {
+        if (textCp.trim() === "" || textCp === "None") {
+          if (statusCp) {
+            statusCp.disabled = true;
+            statusCp.classList.add("form-control");
+            statusCp.value = "";
+          }
+        }
+
+        if (textCap.trim() === "" || textCap === "None") {
+          if (statusCap) {
+            statusCap.disabled = true;
+            statusCap.classList.add("form-control");
+            statusCap.value = "";
+          }
+        }
+      }
+
+      const savedStatusCp = "{{ rekomendasi[0][6] or '' }}";
+      const savedStatusCap = "{{ rekomendasi[0][11] or '' }}";
+
+      if (statusCp && savedStatusCp) statusCp.value = savedStatusCp;
+      if (statusCap && savedStatusCap) statusCap.value = savedStatusCap;
+
+      applyStatus();
+    });
+
+    function Save() {
+      let id_rekomendasi = document.getElementById("id_rekomendasi").value;
+      let status = document.getElementById("status").value;
+
+      let url =
+        "http://127.0.0.1:8000/update_status_tindak_lanjut?id_rekomendasi=" +
+        id_rekomendasi +
+        "&status=" +
+        status; // Development
+      window.location.replace(url);
+      // console.log(url)
+    }
+
+    // function Submit(){
+    //     let id_rekomendasi   = document.getElementById('id_rekomendasi').value
+    //     let id_draft         = document.getElementById('id_draft').value
+    //     let status_cp        = document.getElementById('status_cp').value
+    //     let status_cap       = document.getElementById('status_cap').value
+
+    //     let url             = 'http://127.0.0.1:8000/approve_tindak_lanjut?id_rekomendasi=' + id_rekomendasi + '&id_draft=' + id_draft + '&status_cp=' + status_cp + '&status_cap=' + status_cap  // Development
+    //     // let url             = 'https://josua.jalin.co.id/approve_tindak_lanjut?id_rekomendasi=' + id_rekomendasi + '&status_cp=' + status_cp + '&status_cap=' + status_cap  // Production
+    //     window.location.replace(url)
+    // }
+    // let select_penugasan = document.getElementById('list_nama_penugasan')
+    // select_penugasan.addEventListener('change', function () {
+    //     data            = this.value.split('-')
+    //     id_worksheet    = data[0]
+    //     nama_penugasan  = data[1]
+    //     update_person   = data[2]
+    //     ketua_tim       = data[3]
+
+    //     document.getElementById('id_worksheet').value = id_worksheet
+    //     document.getElementById('nama_penugasan').value = nama_penugasan
+    //     document.getElementById('anggota').value = update_person
+    //     document.getElementById('ketuaTim').value = ketua_tim
+    // })
+
+    // const n_penugasan = '{{draft[0][1]}}'
+    // const options = select_penugasan.options;
+    // for (let i = 0; i < options.length; i++) {
+    //     if (options[i].text === n_penugasan) {
+    //         options[i].selected = true;
+    //         break;
+    //     }
+    // }
+
+    // Kategori Issue
+    const kategori_isu = "{{draft[0][3]}}";
+    const list_kategori_isu = document.getElementById("kategori_isu");
+    const opt_isu = list_kategori_isu.options;
+    for (let i = 0; i < opt_isu.length; i++) {
+      if (opt_isu[i].text === kategori_isu) {
+        opt_isu[i].selected = true;
+        break;
+      }
+    }
+
+    // Jenis Resiko
+    const jenis_resiko = "{{draft[0][4]}}";
+    const list_jenis_resiko = document.getElementById("jenis_resiko");
+    const opt_jenis_resiko = list_jenis_resiko.options;
+    for (let i = 0; i < opt_jenis_resiko.length; i++) {
+      if (opt_jenis_resiko[i].text === jenis_resiko) {
+        opt_jenis_resiko[i].selected = true;
+        break;
+      }
+    }
+
+    // Rating Resiko
+    const rating_resiko = "{{draft[0][14]}}";
+    const list_rating_resiko = document.getElementById("rating_resiko");
+    const opt_rating_resiko = list_rating_resiko.options;
+    for (let i = 0; i < opt_rating_resiko.length; i++) {
+      if (opt_rating_resiko[i].text === rating_resiko) {
+        opt_rating_resiko[i].selected = true;
+        break;
+      }
+    }
+
+    // const dept = '{{rekomendasi[0][6]}}'
+    // const selectElement = document.getElementById('dept');
+    // const options = selectElement.options;
+    // for (let i = 0; i < options.length; i++) {
+    //     if (options[i].text === dept) {
+    //         options[i].selected = true;
+    //         break;
+    //     }
+    // }
+
+    // const unit = '{{rekomendasi[0][7]}}'
+    // const selectUnit = document.getElementById('unit');
+    // const opUnit = selectUnit.options;
+    // for (let i = 0; i < opUnit.length; i++) {
+    //     if (opUnit[i].text === unit) {
+    //         opUnit[i].selected = true;
+    //         break;
+    //     }
+    // }
+
+    let status_cp = "{{rekomendasi[0][6]}}";
+    status_cp_select = document.getElementById("status_cp");
+    status_cp_select.value = status_cp;
+    let status_cap = "{{rekomendasi[0][11]}}";
+    status_cap_select = document.getElementById("status_cap");
+    status_cap_select.value = status_cap;
+  </script>
+  {% endblock %}
+</main>

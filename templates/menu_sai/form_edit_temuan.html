@@ -1,0 +1,235 @@
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+<script type="text/javascript">
+  $(function () {
+    $("#departement").on("change", function (e) {
+      e.preventDefault();
+      $("#unit").empty();
+      load_unit();
+    });
+  });
+
+  function load_unit(id) {
+    $.getJSON(
+      "/get_unit",
+      {
+        alias: $("#departement").find(":selected").val(),
+      },
+      function (data) {
+        var opt = $("<option/>");
+        opt.attr("value", this.nama_unit).text("-- Unit --");
+        opt.prop("disabled", true);
+        opt.prop("selected", true);
+        $("#unit").append(opt);
+
+        $(data).each(function () {
+          var option = $("<option />");
+          option.attr("value", this.nama_unit).text(this.nama_unit);
+
+          $("#unit").append(option);
+        });
+
+        $("#unit").prop("disabled", false);
+      }
+    );
+  }
+</script>
+
+{% extends "layout.html" %} {% block title %} JOSUA - Form Edit Temuan {%
+endblock %} {% block content %}
+<main id="main" class="main">
+  <div class="pagetitle">
+    <h1>Form Edit Temuan</h1>
+    <nav>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/dashboard">Home</a></li>
+        <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+        <li class="breadcrumb-item active"><a href="#"></a>Form Edit Temuan</li>
+      </ol>
+    </nav>
+  </div>
+
+  <form action="/edit_temuan_audit" method="POST" enctype="multipart/form-data">
+    <section class="section">
+      <div class="container-fluid">
+        <div class="row">
+          <div class="col-lg-12">
+            <div class="card">
+              <div class="card-body">
+                <h5 class="card-title">Form Edit Temuan</h5>
+                <div class="row mb-3">
+                  <input
+                    type="text"
+                    value="{{temuan_audit[0][0]}}"
+                    name="id_temuan"
+                    hidden
+                  />
+                  <input
+                    type="text"
+                    value="{{temuan_audit[0][1]}}"
+                    name="id_worksheet"
+                    hidden
+                  />
+                  <input type="hidden" name="origin" value="{{ origin }}" />
+
+                  <div class="col-md-3 mb-3">
+                    <div class="form-floating">
+                      <input
+                        type="text"
+                        class="form-control"
+                        id=""
+                        name="audit_objektif"
+                        placeholder="Audit Objektif"
+                        value="{{temuan_audit[0][2]}}"
+                        required
+                      />
+                      <label for="">Audit Objektif</label>
+                    </div>
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <div class="form-floating">
+                      <input
+                        type="text"
+                        class="form-control"
+                        id=""
+                        name="audit_prosedur"
+                        placeholder="Audit Prosedur"
+                        value="{{temuan_audit[0][3]}}"
+                        required
+                      />
+                      <label for="">Audit Prosedur</label>
+                    </div>
+                  </div>
+
+                  <div class="col-md-6 mb-3">
+                    <div class="row">
+                      <div class="col-6">
+                        <div class="form-floating">
+                          <select
+                            name="departement"
+                            id="departement"
+                            class="form-select"
+                          >
+                            <option value="" selected disabled>
+                              -- Departement --
+                            </option>
+                            {% for dept in departement %}
+                            <option value="{{dept[2]}}">
+                              {{dept[2]}} - {{dept[1]}}
+                            </option>
+                            {% endfor %}
+                          </select>
+                          <label for="">Departement</label>
+                        </div>
+                      </div>
+                      <div class="col-6">
+                        <div class="form-floating">
+                          <select name="unit" id="unit" class="form-select">
+                            <option value="" selected disabled>
+                              -- Unit --
+                            </option>
+                            {% for u in unit %}
+                            <option value="{{u[1]}}">{{u[1]}}</option>
+                            {% endfor %}
+                          </select>
+                          <label for="">Unit</label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row mb-3">
+                  <div class="col-md-3 mb-3">
+                    <div class="form-floating">
+                      <select
+                        name="rating_audit"
+                        id="rating_audit"
+                        class="form-select"
+                      >
+                        <option value="" selected disabled>
+                          -- Pilih Tingkat Risiko --
+                        </option>
+                        <option value="High">High</option>
+                        <option value="Moderate to High">
+                          Moderate to High
+                        </option>
+                        <option value="Moderate">Moderate</option>
+                        <option value="Low to Moderate">Low to Moderate</option>
+                        <option value="Low">Low</option>
+                      </select>
+                      <label for="">Tingkat Risiko</label>
+                    </div>
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <div class="form-floating">
+                      <input
+                        type="text"
+                        class="form-control"
+                        id=""
+                        name="hasil_pemeriksaan"
+                        placeholder="Hasil Pemeriksaan"
+                        value="{{temuan_audit[0][5]}}"
+                        required
+                      />
+                      <label for="">Hasil Pemeriksaan</label>
+                    </div>
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <div class="form-floating">
+                      <input
+                        type="text"
+                        class="form-control"
+                        id=""
+                        name="kodifikasi_temuan"
+                        placeholder="Kodifikasi Temuan"
+                        value="{{temuan_audit[0][6]}}"
+                        required
+                      />
+                      <label for="">Kodifikasi Temuan</label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                  {% if origin == 'review' %}
+                  <a
+                    class="btn btn-danger"
+                    href="/form_review_kertas_kerja?id_worksheet={{temuan_audit[0][1]}}"
+                    >Back</a
+                  >
+                  {% else %}
+                  <a
+                    class="btn btn-danger"
+                    href="/form_kertas_kerja?id_worksheet={{temuan_audit[0][1]}}"
+                    >Back</a
+                  >
+                  {% endif %}
+
+                  <button class="btn btn-primary" type="submit">Submit</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </form>
+  {% endblock %} {% block page_specific_scripts %}
+  <script>
+    let dept = "{{temuan_audit[0][9]}}";
+    let select_dept = document.getElementById("departement");
+    select_dept.value = dept;
+
+    let unit = "{{temuan_audit[0][10] | safe}}";
+    let select_unit = document.getElementById("unit");
+    select_unit.value = unit;
+
+    let rating_audit = "{{temuan_audit[0][4]}}";
+    let select_ra = document.getElementById("rating_audit");
+    select_ra.value = rating_audit;
+  </script>
+  {% endblock %}
+</main>

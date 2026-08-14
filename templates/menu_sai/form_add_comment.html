@@ -1,0 +1,134 @@
+{% extends "layout.html" %}
+{% block title %} JOSUA - Form Comment Audit Program {% endblock %}
+
+{% block content %}
+<main id="main" class="main">
+
+  <div class="pagetitle">
+    <h1>Form Comment Audit Program</h1>
+    <nav>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/dashboard">Home</a></li>
+        <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+        <li class="breadcrumb-item active"><a href="#"></a>Form Comment Audit Program</li>
+      </ol>
+    </nav>
+  </div>
+
+    <form action="/add_comment_temuan" method="POST" enctype="multipart/form-data">
+        <section class="section">
+            <div class="container-fluid">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Form Comment Audit Program</h5>
+                                <div class="row mb-3">
+
+                                    <input type="text" value="{{temuan_audit[0][0]}}" name="id_temuan" hidden>
+                                    <input type="text" value="{{temuan_audit[0][1]}}" name="id_worksheet" hidden>
+
+                                    <div class="col-md-3 mb-3">
+                                        <div class="form-floating">
+                                            <input type="text" class="form-control" id="" name="audit_objektif" placeholder="Audit Objektif" value="{{temuan_audit[0][2]}}" disabled>
+                                            <label for="">Audit Objektif</label>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-3 mb-3">
+                                        <div class="form-floating">
+                                            <input type="text" class="form-control" id="" name="audit_prosedur" placeholder="Audit Prosedur" value="{{temuan_audit[0][3]}}" disabled>
+                                            <label for="">Audit Prosedur</label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-3 mb-3">
+                                        <div class="form-floating">
+                                            <input type="text" class="form-control" id="" name="departement" placeholder="Departement" value="{{temuan_audit[0][9]}}" disabled>
+                                            <label for="">Departement</label>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-3 mb-3">
+                                        <div class="form-floating">
+                                            <input type="text" class="form-control" id="" name="unit" placeholder="Unit" value="{{temuan_audit[0][10]}}" disabled>
+                                            <label for="">Unit</label>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <div class="row mb-3">
+
+                                    <div class="col-md-3 mb-3">
+                                        <div class="form-floating">
+                                            <input type="text" class="form-control" id="" name="rating_audit" placeholder="Rating Audit" value="{{temuan_audit[0][4]}}" disabled>
+                                            <label for="">Rating Audit</label>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-3 mb-3">
+                                        <div class="form-floating">
+                                            <input type="text" class="form-control" id="" name="hasil_pemeriksaan" placeholder="Hasil Pemeriksaan" value="{{temuan_audit[0][5]}}" disabled>
+                                            <label for="">Hasil Pemeriksaan</label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-3 mb-3">
+                                        <div class="form-floating">
+                                            <input type="text" class="form-control" id="" name="kodifikasi_temuan" placeholder="Kodifikasi Temuan" value="{{temuan_audit[0][6]}}" disabled>
+                                            <label for="">Kodifikasi Temuan</label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row mb-3">
+
+                                    <div class="col-md-5 mb-3">
+                                        <div class="form-floating">
+                                            <textarea style="height:170px; resize: none;" class="form-control" id="comment" name="comment" placeholder="Comment" required>{{temuan_audit[0][11]}}</textarea>
+                                            <label for="floatingName">Comment</label>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-1"></div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <table class="table table-hover" id="">
+                                            <thead>
+                                                <th>No.</th>
+                                                <th>Evidence</th>
+                                            </thead>
+                                            <tbody>
+                                                {% for evd in evidence %}
+                                                <td>{{loop.index}}</td>
+                                                <td>
+                                                    <a href="/static/folder/sai/{{evd[2]}}">{{evd[2]}}</a>
+                                                </td>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-5 d-flex justify-content-between">
+                                        <a class="btn btn-danger" href="/form_review_kertas_kerja?id_worksheet={{temuan_audit[0][1]}}">back</a>
+                                        <button class="btn btn-primary" type="submit">submit</button>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </form>
+{% endblock %}
+
+{% block page_specific_scripts %}
+<script>
+</script>
+{% endblock %}

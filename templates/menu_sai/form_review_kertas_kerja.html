@@ -1,0 +1,292 @@
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+<script type="text/javascript"></script>
+
+{% extends "layout.html" %} {% block title %} JOSUA - Form Review Kertas Kerja
+{% endblock %} {% block content %}
+<main id="main" class="main">
+  <div class="pagetitle">
+    <h1>Form Review Kertas Kerja</h1>
+    <nav>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/dashboard">Home</a></li>
+        <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+        <li class="breadcrumb-item active">
+          <a href="#">Form Review Kertas Kerja</a>
+        </li>
+      </ol>
+    </nav>
+  </div>
+
+  <form
+    action="/simpan_worksheet"
+    method="POST"
+    id="mainForm"
+    enctype="multipart/form-data"
+  >
+    <section class="section">
+      <div class="container-fluid">
+        <div class="row">
+          <div class="col-lg-12">
+            <div class="card">
+              <div class="card-body">
+                <h5 class="card-title d-flex justify-content-between">
+                  Form Review Kertas Kerja
+                  <span>Status : {{worksheet[0][4]}}</span>
+                </h5>
+
+                <div class="row g-3">
+                  <div class="col-md-3 mb-3">
+                    <label for="nama_penugasan" style="margin-top: 4px"
+                      >Nama Penugasan Audit :</label
+                    >
+                  </div>
+                  <div class="col-md-3 mb-3">
+                    <input
+                      type="text"
+                      value="{{worksheet[0][0]}}"
+                      name="id_worksheet"
+                      hidden
+                    />
+                    <input
+                      type="text"
+                      class="form-select"
+                      name="nama_penugasan"
+                      id="nama_penugasan"
+                      value="{{worksheet[0][1]}}"
+                      disabled
+                    />
+                  </div>
+
+                  <div class="col-md-1 mb-3"></div>
+
+                  <div class="col-md-5 mb-3">
+                    <div class="row">
+                      <div class="col-md-5 mb-3">
+                        <label for="ketua_tim" style="margin-top: 4px"
+                          >Ketua Tim:</label
+                        >
+                      </div>
+                      <div class="col-md-7 mb-3">
+                        <input
+                          type="text"
+                          class="form-select"
+                          id="ketua_tim"
+                          name="ketua_tim"
+                          value="{{worksheet[0][9]}}"
+                          disabled
+                        />
+                      </div>
+                    </div>
+                    <div class="row">
+                      <div class="col-md-5 mb-3">
+                        <label for="anggota_tim" style="margin-top: 4px"
+                          >Anggota Tim:</label
+                        >
+                      </div>
+                      <div class="col-md-7 mb-3">
+                        <input
+                          type="text"
+                          class="form-control"
+                          name="anggota_tim"
+                          id=""
+                          value="{{worksheet[0][3]}}"
+                          disabled
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row g-3">
+                  <div class="col-md-3 mb-3">
+                    <label for="" style="margin-top: 4px"
+                      >Periode Audit :</label
+                    >
+                  </div>
+                  <div class="col-md-3 mb-3">
+                    <input
+                      type="date"
+                      class="form-control"
+                      name="start_periode"
+                      id=""
+                      value="{{worksheet[0][6]}}"
+                      disabled
+                    />
+                  </div>
+                  <div class="col-md-1 mb-3" style="text-align: center">
+                    <label for="" style="margin-top: 4px">s/d</label>
+                  </div>
+                  <div class="col-md-3 mb-3">
+                    <input
+                      type="date"
+                      class="form-control"
+                      name="end_periode"
+                      id=""
+                      value="{{worksheet[0][7]}}"
+                      disabled
+                    />
+                  </div>
+                </div>
+
+                <div class="row g-3">
+                  <div class="col-md-3 mb-3">
+                    <label for="" style="margin-top: 4px"
+                      >Pelaksanaan Audit :</label
+                    >
+                  </div>
+                  <div class="col-md-3 mb-3">
+                    <input
+                      type="date"
+                      class="form-control"
+                      name="start_pelaksanaan"
+                      id=""
+                      value="{{worksheet[0][8]}}"
+                      disabled
+                    />
+                  </div>
+                  <div class="col-md-1 mb-3" style="text-align: center">
+                    <label for="" style="margin-top: 4px">s/d</label>
+                  </div>
+                  <div class="col-md-3 mb-3">
+                    <input
+                      type="date"
+                      class="form-control"
+                      name="end_pelaksanaan"
+                      id=""
+                      value="{{worksheet[0][10]}}"
+                      disabled
+                    />
+                  </div>
+                </div>
+
+                <div class="row mb-3">
+                  <div class="col-3">
+                    <label for="">Evidence : </label>
+                  </div>
+                  <div class="col-md-6">
+                    {% for ekk in evidence_kk %}
+                    <a href="/static/folder/sai/{{ekk[2]}}"
+                      >{{loop.index}}. {{ekk[2]}}</a
+                    >
+                    <br />
+                    {% endfor %}
+                  </div>
+                </div>
+
+                <div style="overflow-x: auto; height: 250px">
+                  <style>
+                    th {
+                      position: sticky;
+                    }
+                  </style>
+                  <table
+                    class="table table-hover"
+                    id="table-task"
+                    style="width: 2000px"
+                  >
+                    <thead>
+                      <th>No.</th>
+                      <th>Audit Objektif</th>
+                      <th>Audit Prosedur</th>
+                      <th>Tingkat Risiko</th>
+                      <th>Departement</th>
+                      <th>Unit</th>
+                      <th>Hasil Pemeriksaan</th>
+                      <th>Kodifikasi Temuan</th>
+                      <th style="width: 300px">Evidence</th>
+                      <th style="width: 200px">Action</th>
+                      <th>Comment</th>
+                      <th></th>
+                    </thead>
+                    <tbody id="rowData">
+                      {% for temu in temuan %}
+                      <tr>
+                        <td>{{loop.index}}</td>
+                        <td>{{temu[2]}}</td>
+                        <td>{{temu[3]}}</td>
+                        <td>{{temu[4]}}</td>
+                        <td>{{temu[9]}}</td>
+                        <td>{{temu[10]}}</td>
+                        <td>{{temu[5]}}</td>
+                        <td>{{temu[6]}}</td>
+                        <td>
+                          <table>
+                            {% for evd in evidence %} {% if evd[1] == temu[0] %}
+                            <tr>
+                              <td>
+                                <a href="/static/folder/sai/{{evd[2]}}"
+                                  >{{loop.index}}. {{evd[2]}}</a
+                                >
+                              </td>
+                            </tr>
+                            {% endif %} {% endfor %}
+                          </table>
+                        </td>
+                        <td>
+                          <div class="d-flex gap-1">
+                            <a
+                              href="{{ url_for('sai_routes.edit_temuan_audit', id_temuan=temu[0], origin='review') }}"
+                              class="btn btn-sm btn-warning"
+                            >
+                              <i class="fa-solid fa-pen-to-square"></i>
+                            </a>
+                            <a
+                              href="/delete_temuan?id_temuan={{temu[0]}}&id_worksheet={{temu[1]}}&origin=review"
+                              class="btn btn-sm btn-danger"
+                              onclick="return confirm('Yakin ingin menghapus item ini?')"
+                              title="Hapus Audit Program"
+                            >
+                              <i class="fa-solid fa-trash-can"></i>
+                            </a>
+                          </div>
+                        </td>
+                        <td>{{temu[11]}}</td>
+                        <td>
+                          <a
+                            href="/add_comment_temuan?id_temuan={{temu[0]}}"
+                            class="btn btn-primary"
+                            ><i class="fa-solid fa-pencil"></i
+                          ></a>
+                        </td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="row">
+                  <div class="d-flex justify-content-between">
+                    <a href="/kertas_kerja_ketua" class="btn btn-danger m-2"
+                      >back</a
+                    >
+                    <a
+                      href="/assign_worksheet?id_worksheet={{worksheet[0][0]}}"
+                      class="btn btn-warning m-2"
+                      >Assign</a
+                    >
+                    <a
+                      href="/approve_worksheet?id_worksheet={{worksheet[0][0]}}"
+                      class="btn btn-success m-2"
+                      >Approve</a
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </form>
+</main>
+{% endblock %} {% block page_specific_scripts %}
+<script>
+  let ketua_tim = "{{worksheet[0][9]}}";
+  let select_ketua = document.getElementById("ketua_tim");
+  select_ketua.value = ketua_tim;
+
+  let nama_penugasan = "{{worksheet[0][1]}}";
+  let select_npa = document.getElementById("nama_penugasan");
+  select_npa.value = nama_penugasan;
+</script>
+{% endblock %}

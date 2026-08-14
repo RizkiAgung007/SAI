@@ -1,0 +1,522 @@
+{% extends "layout.html" %} {% block title %} JOSUA - Form Draft Temuan {%
+endblock %} {% block content %}
+<main id="main" class="main">
+  <div class="pagetitle">
+    <h1>Form Draft Temuan</h1>
+    <nav>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/dashboard">Home</a></li>
+        <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+        <li class="breadcrumb-item active">
+          <a href="#"></a>Form Draft Temuan
+        </li>
+      </ol>
+    </nav>
+  </div>
+
+  <form action="/form_draft_temuan" method="POST" enctype="multipart/form-data">
+    <section class="section">
+      <div class="container-fluid">
+        <div class="row">
+          <div class="col-lg-12">
+            <div class="card">
+              <div class="card-body">
+                <h5 class="card-title d-flex justify-content-between">
+                  Form Draft Temuan
+                  <span>Status : {{draft[0][15]}}</span>
+                </h5>
+
+                <input
+                  type="text"
+                  name="id_draft"
+                  value="{{id_draft}}"
+                  hidden
+                />
+                <input
+                  type="text"
+                  name="id_worksheet"
+                  id="id_worksheet"
+                  value="{{draft[0][13]}}"
+                  hidden
+                />
+                <input
+                  type="text"
+                  name="nama_penugasan"
+                  id="nama_penugasan"
+                  value="{{draft[0][0]}}"
+                  hidden
+                />
+
+                <div class="row mb-3">
+                  <div class="col-md-3">
+                    <label for="" style="margin-top: 4px"
+                      >Nama Penugasan Audit</label
+                    >
+                  </div>
+                  <div class="col-md-3">
+                    <select
+                      name="list_nama_penugasan"
+                      id="list_nama_penugasan"
+                      class="form-select"
+                      required
+                    >
+                      <option value="" selected disabled>
+                        -- Pilih Opsi --
+                      </option>
+                      {% for work in worksheet %}
+                      <option
+                        value="{{work[0]}}-{{work[1]}}-{{work[3]}}-{{work[9]}}-{{work[2]}}"
+                      >
+                        {{ work[1] }}
+                      </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+
+                  <div class="col-md-3">
+                    <label for="">Tahun : </label>
+                  </div>
+                  <div class="col-md-3">
+                    <input
+                      type="text"
+                      class="form-control"
+                      name="tahun"
+                      id="tahun"
+                      value="{{draft[0][11]}}"
+                      readonly
+                    />
+                  </div>
+                </div>
+
+                <div class="row mb-3">
+                  <div class="col-md-3">
+                    <label for="" style="margin-top: 4px">Ketua Tim : </label>
+                  </div>
+                  <div class="col-md-3">
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="ketuaTim"
+                      name="ketua_tim"
+                      placeholder="Ketua Tim"
+                      value="{{draft[0][1]}}"
+                      readonly
+                    />
+                  </div>
+                  <div class="col-md-3">
+                    <label for="" style="margin-top: 4px">Anggota : </label>
+                  </div>
+                  <div class="col-md-3">
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="anggota"
+                      name="update_person"
+                      placeholder="Anggota"
+                      value="{{draft[0][2]}}"
+                      readonly
+                    />
+                  </div>
+                </div>
+
+                <div class="row">
+                  <div class="col-md-3 mb-3">
+                    <div class="form-floating">
+                      <select
+                        name="kategori_isu"
+                        id="kategori_isu"
+                        class="form-select"
+                        required
+                      >
+                        <option value="" selected disabled>
+                          -- Pilih Opsi --
+                        </option>
+                        {% for kategori in kategori_isu %}
+                        <option value="{{kategori[1]}}">
+                          {{ kategori[1] }}
+                        </option>
+                        {% endfor %}
+                      </select>
+                      <label for="">Kategori Isu</label>
+                    </div>
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <div class="form-floating">
+                      <select
+                        name="jenis_resiko"
+                        id="jenis_resiko"
+                        class="form-select"
+                        required
+                      >
+                        <option value="" selected disabled>
+                          -- Pilih Opsi --
+                        </option>
+                        {% for jenis in jenis_resiko %}
+                        <option value="{{jenis[1]}}">{{ jenis[1] }}</option>
+                        {% endfor %}
+                      </select>
+                      <label for="">Jenis Risiko</label>
+                    </div>
+                  </div>
+                  <div class="col-md-3 mb-3">
+                    <div class="form-floating">
+                      <select
+                        name="rating_resiko"
+                        id="rating_resiko"
+                        class="form-select"
+                        required
+                      >
+                        <option value="" selected disabled>
+                          -- Pilih Opsi --
+                        </option>
+                        {% for rating in rating_resiko %}
+                        <option value="{{rating[1]}}">{{ rating[1] }}</option>
+                        {% endfor %}
+                      </select>
+                      <label for="">Tingkat Risiko</label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row mb-2">
+                  <div class="col-md-3 mb-3">
+                    <label for="">Kegiatan</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="floatingName"
+                      name="kegiatan"
+                      placeholder="Kegiatan"
+                      value="{{draft[0][5]}}"
+                      required
+                    />
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <label for="">Hasil Observasi</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="floatingName"
+                      name="hasil_observasi"
+                      placeholder="Hasil Observasi"
+                      value="{{draft[0][6]}}"
+                      required
+                    />
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <label for="">Kriteria</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="floatingName"
+                      name="kriteria"
+                      placeholder="Kriteria"
+                      value="{{draft[0][7]}}"
+                      required
+                    />
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <label for="">Penyebab</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="floatingName"
+                      name="penyebab"
+                      placeholder="Penyebab"
+                      value="{{draft[0][9]}}"
+                      required
+                    />
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <label for="">Dampak</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="floatingName"
+                      name="dampak"
+                      placeholder="Dampak"
+                      value="{{draft[0][10]}}"
+                      required
+                    />
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <label for="">Evidence</label>
+                    <input
+                      type="file"
+                      class="form-control form-control-sm"
+                      id="evidence_input"
+                      name="evidence"
+                      placeholder="Evidence"
+                      multiple
+                      {% if not evidence or evidence|length == 0 %}required{% endif %}
+                    />
+                  </div>
+
+                  <div class="col-md-3 mb-3">
+                    <div style="overflow-x: auto; height: 150px">
+                      <table class="table table-hover" id="table-task">
+                        <thead>
+                          <th>No.</th>
+                          <th>Evidence</th>
+                          <th></th>
+                        </thead>
+                        <tbody>
+                          {% for file in evidence %}
+                          <tr>
+                            <td>{{loop.index}}</td>
+                            <td>
+                              <a href="/static/folder/sai/{{file[2]}}"
+                                >{{file[2]}}</a
+                              >
+                            </td>
+                            <td>
+                              <a
+                                href="/delete_evidence_draft?id_draft={{id_draft}}&id_evidence={{file[0]}}"
+                                style="color: red"
+                                onclick="
+                                  return confirm(
+                                    'Yakin ingin menghapus Rekomendasi ini ?',
+                                  );
+                                "
+                                ><i class="fa-solid fa-trash-can"></i
+                              ></a>
+                            </td>
+                          </tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row mb-4">
+                  <div class="col-12">
+                    <label for="kondisi" class="form-label fw-bold"
+                      >Judul & Kondisi</label
+                    >
+                    <textarea
+                      class="form-control"
+                      id="kondisi"
+                      name="kondisi"
+                      rows="4"
+                      placeholder="Masukkan Judul & Kondisi Temuan disini..."
+                      required
+                    >
+                      {{draft[0][8]}}</textarea
+                    >
+                  </div>
+                </div>
+
+                <a
+                  href="/tambah_rekomendasi?id_draft={{id_draft}}"
+                  class="btn btn-primary mb-3"
+                  >Tambah Rekomendasi</a
+                >
+
+                <div style="overflow-x: auto; height: 250px" class="mb-2">
+                  <table
+                    class="table table-hover"
+                    id="table-task"
+                    style="width: 1800px"
+                  >
+                    <thead>
+                      <tr>
+                        <th rowspan="2" style="vertical-align: middle">No.</th>
+                        <th rowspan="2" style="vertical-align: middle">
+                          Rekomendasi
+                        </th>
+                        <th rowspan="2" style="vertical-align: middle">
+                          Correction Plan (CP)
+                        </th>
+                        <th rowspan="2" style="vertical-align: middle">
+                          Target Date (CP)
+                        </th>
+                        <th colspan="2">Penanggung Jawab (CP)</th>
+                        <th rowspan="2" style="vertical-align: middle">
+                          Status (CP)
+                        </th>
+                        <th rowspan="2" style="vertical-align: middle">
+                          Corrective Action Plan (CAP)
+                        </th>
+                        <th rowspan="2" style="vertical-align: middle">
+                          Target Date (CAP)
+                        </th>
+                        <th colspan="2">Penanggung Jawab (CAP)</th>
+                        <th rowspan="2" style="vertical-align: middle">
+                          Status (CAP)
+                        </th>
+                        <th rowspan="2" style="vertical-align: middle">Opsi</th>
+                        <th rowspan="2" style="vertical-align: middle">
+                          Comment
+                        </th>
+                      </tr>
+                      <tr>
+                        <th>Dept</th>
+                        <th>Unit</th>
+
+                        <th>Dept</th>
+                        <th>Unit</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rowData">
+                      {% for rek in rekomendasi %}
+                      <tr>
+                        <td>{{loop.index}}</td>
+                        <td>{{rek[1]}}</td>
+                        <td>{{rek[2]}}</td>
+                        <td>{{rek[3]}}</td>
+                        <td>{{rek[4]}}</td>
+                        <td>{{rek[5]}}</td>
+                        <td>{{rek[6]}}</td>
+                        <td>{{rek[7]}}</td>
+                        <td>{{rek[8]}}</td>
+                        <td>{{rek[9]}}</td>
+                        <td>{{rek[10]}}</td>
+                        <td>{{rek[11]}}</td>
+                        <td>
+                          <a
+                            href="/edit_rekomendasi?id_rekomendasi={{rek[0]}}"
+                            class="btn btn-warning"
+                            >Edit</a
+                          >
+                          <a
+                            href="/delete_rekomendasi?id_rekomendasi={{rek[0]}}&id_draft={{id_draft}}"
+                            onclick="
+                              return confirm(
+                                'Yakin ingin menghapus Rekomendasi ini ?',
+                              );
+                            "
+                            class="btn btn-danger"
+                            >Hapus</a
+                          >
+                        </td>
+                        <td>{{rek[13]}}</td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                  <a href="/draft_temuan" class="btn btn-danger">Back</a>
+                  <button
+                    class="btn btn-primary"
+                    type="submit"
+                    name="action_type"
+                    value="save"
+                  >
+                    Save
+                  </button>
+                  <button
+                    class="btn btn-success"
+                    type="submit"
+                    name="action_type"
+                    value="submit"
+                  >
+                    Submit
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </form>
+  {% endblock %} {% block page_specific_scripts %}
+  <script>
+    let select_penugasan = document.getElementById("list_nama_penugasan");
+    select_penugasan.addEventListener("change", function () {
+      data = this.value.split("-");
+      id_worksheet = data[0];
+      nama_penugasan = data[1];
+      update_person = data[2];
+      ketua_tim = data[3];
+      tahun = data[4];
+
+      document.getElementById("id_worksheet").value = id_worksheet;
+      document.getElementById("nama_penugasan").value = nama_penugasan;
+      document.getElementById("anggota").value = update_person;
+      document.getElementById("ketuaTim").value = ketua_tim;
+      document.getElementById("tahun").value = tahun;
+    });
+
+    document.querySelector("form").addEventListener("submit", function (e) {
+      const action = document.activeElement.getAttribute("value");
+      const evidenceInput = document.getElementById("evidence_input");
+
+      const existingEvidenceCount = document.querySelectorAll(
+        "#table-task tbody tr",
+      ).length;
+
+      if (action === "submit") {
+        if (existingEvidenceCount === 0 && evidenceInput.files.length === 0) {
+          e.preventDefault();
+          alert("Evidence wajib diupload minimal 1 file sebelum Submit!");
+          evidenceInput.focus();
+        }
+      }
+    });
+
+    const n_penugasan = "{{draft[0][0]}}";
+    const options = select_penugasan.options;
+    for (let i = 0; i < options.length; i++) {
+      if (options[i].text === n_penugasan) {
+        options[i].selected = true;
+        break;
+      }
+    }
+
+    // Kategori Issue
+    const kategori_isu = "{{draft[0][3]}}";
+    const list_kategori_isu = document.getElementById("kategori_isu");
+    const opt_isu = list_kategori_isu.options;
+    for (let i = 0; i < opt_isu.length; i++) {
+      if (opt_isu[i].text === kategori_isu) {
+        opt_isu[i].selected = true;
+        break;
+      }
+    }
+
+    // Jenis Resiko
+    const jenis_resiko = "{{draft[0][4]}}";
+    const list_jenis_resiko = document.getElementById("jenis_resiko");
+    const opt_jenis_resiko = list_jenis_resiko.options;
+    for (let i = 0; i < opt_jenis_resiko.length; i++) {
+      if (opt_jenis_resiko[i].text === jenis_resiko) {
+        opt_jenis_resiko[i].selected = true;
+        break;
+      }
+    }
+
+    // Rating Resiko
+    const rating_resiko = "{{draft[0][14]}}";
+    console.log(rating_resiko);
+    const list_rating_resiko = document.getElementById("rating_resiko");
+    const opt_rating_resiko = list_rating_resiko.options;
+    for (let i = 0; i < opt_rating_resiko.length; i++) {
+      if (opt_rating_resiko[i].text === rating_resiko) {
+        opt_rating_resiko[i].selected = true;
+        break;
+      }
+    }
+
+    // Status
+    // const status= '{{draft[0][6]}}'
+    // const list_status = document.getElementById('status')
+    // const opt_status = list_status.options;
+    // for (let i = 0; i < opt_status.length; i++) {
+    //     if (opt_status[i].text === status) {
+    //         opt_status[i].selected = true;
+    //         break;
+    //     }
+    // }
+  </script>
+  {% endblock %}
+</main>

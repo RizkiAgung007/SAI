@@ -1,0 +1,636 @@
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+<script type="text/javascript">
+  $(function () {
+    $("#tahun").on("change", function (e) {
+      e.preventDefault();
+      $("#nama_penugasan").empty();
+      $("#anggota").empty().prop("disabled", true);
+      $("#judul_kondisi").empty().prop("disabled", true);
+      $("#id_rekomendasi").val("")
+      load_nama_penugasan();
+    });
+  });
+
+  $(function () {
+    $("#nama_penugasan").on("change", function (e) {
+      e.preventDefault();
+      $("#anggota").empty();
+      $("#judul_kondisi").empty().prop("disabled", true);
+      load_nama_anggota();
+    });
+  });
+
+  $(function () {
+    $("#anggota").on("change", function (e) {
+      e.preventDefault();
+      $("#judul_kondisi").empty();
+      load_judul_kondisi();
+    });
+  });
+
+  function load_nama_anggota() {
+    $.getJSON(
+      "/get_nama_anggota",
+      {
+        tahun: $("#tahun").find(":selected").val(),
+        nama_penugasan: $("#nama_penugasan").find(":selected").val(),
+      },
+      function (data) {
+        var opt = $("<option/>");
+        opt.attr("value", "").text("Pilih salah satu opsi..");
+        opt.prop("disabled", true);
+        opt.prop("selected", true);
+        $("#anggota").append(opt);
+
+        $(data).each(function () {
+          var option = $("<option />");
+          option.attr("value", this.update_person).text(this.update_person);
+          $("#anggota").append(option);
+        });
+        $("#anggota").prop("disabled", false);
+      },
+    );
+  }
+
+  function load_nama_penugasan() {
+    $.getJSON(
+      "/get_penugasan",
+      {
+        tahun: $("#tahun").find(":selected").val(),
+      },
+      function (data) {
+        var opt = $("<option/>");
+        opt.attr("value", "").text("Pilih salah satu opsi..");
+        opt.prop("disabled", true);
+        opt.prop("selected", true);
+        $("#nama_penugasan").append(opt);
+
+        $(data).each(function () {
+          var option = $("<option />");
+          option.attr("value", this.nama_penugasan).text(this.nama_penugasan);
+          $("#nama_penugasan").append(option);
+        });
+        $("#nama_penugasan").prop("disabled", false);
+      },
+    );
+  }
+
+  function load_judul_kondisi() {
+    $.getJSON(
+      "/get_judul_kondisi",
+      {
+        tahun: $("#tahun").find(":selected").val(),
+        nama_penugasan: $("#nama_penugasan").find(":selected").val(),
+        nama_anggota: $("#anggota").find(":selected").val(),
+      },
+      function (data) {
+        var opt = $("<option/>");
+        opt.attr("value", "").text("Pilih salah satu opsi...");
+        opt.prop("disabled", true);
+        opt.prop("selected", true);
+        $("#judul_kondisi").append(opt);
+
+        $(data).each(function () {
+          var option = $("<option />");
+          option.attr("value", this.kondisi).text(this.kondisi);
+          $("#judul_kondisi").append(option);
+        });
+        $("#judul_kondisi").prop("disabled", false);
+      },
+    );
+  }
+
+  function Add() {
+    document.getElementById("add_form").style.display = "block";
+    console.log("Add");
+  }
+
+  function Close() {
+    document.getElementById("add_form").style.display = "none";
+    console.log("Close");
+  }
+</script>
+
+{% extends "layout.html" %} {% block title %} JOSUA - Draft Temuan Audit {%
+endblock %} {% block content %}
+<main id="main" class="main">
+  <div class="pagetitle">
+    <h1>Draft Temuan Audit</h1>
+    <nav>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/dashboard">Home</a></li>
+        <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+        <li class="breadcrumb-item active">
+          <a href="#">Draft Temuan Audit</a>
+        </li>
+      </ol>
+    </nav>
+  </div>
+
+  <form action="/draft_temuan" method="POST" enctype="multipart/form-data">
+    <section class="section">
+      <div class="container-fluid">
+        <div class="row">
+          <div class="col-lg-12">
+            <div class="card">
+              <div class="card-body mb-3">
+                <h5 class="card-title">Cari Draft Temuan Audit</h5>
+
+                <div class="row g-3">
+                  <div class="form-floating mb-3 col-md-3">
+                    <select
+                      class="form-select"
+                      id="tahun"
+                      name="tahun"
+                      aria-label="Floating label select example"
+                    >
+                      <option selected disabled value="">Tahun</option>
+                      {% for year in years %}
+                      <option value="{{ year }}">{{ year }}</option>
+                      {% endfor %}
+                    </select>
+                    <label for="tahun">Tahun</label>
+                  </div>
+
+                  <div class="form-floating mb-3 col-md-4">
+                    <select
+                      class="form-select"
+                      id="nama_penugasan"
+                      name="nama_penugasan"
+                      aria-label="Floating label select example"
+                      disabled
+                    >
+                      <option selected disabled value="">
+                        -- Pilih Nama Penugasan --
+                      </option>
+                    </select>
+                    <label for="nama_penugasan">Nama Penugasan Audit</label>
+                  </div>
+
+                  <div class="form-floating mb-3 col-md-4">
+                    <select
+                      class="form-select"
+                      id="anggota"
+                      name="anggota"
+                      aria-label="Floating label select example"
+                      disabled
+                    >
+                      <option selected disabled value="">
+                        -- Pilih Nama Anggota --
+                      </option>
+                    </select>
+                    <label for="anggota">Nama Anggota</label>
+                  </div>
+
+                  <div class="form-floating mb-3 col-md-2">
+                    <select
+                      class="form-select"
+                      id="judul_kondisi"
+                      name="judul_kondisi"
+                      aria-label="Floating label select example"
+                      disabled
+                    >
+                      <option selected disabled value="">
+                        -- Pilih Judul & Kondisi --
+                      </option>
+                    </select>
+                    <label for="judul_kondisi">Judul & Kondisi</label>
+                  </div>
+
+                  <div class="form-floating mb-3 col-md-2">
+                    <input 
+                      type="text" 
+                      class="form-control" 
+                      id="id_rekomendasi" 
+                      name="id_rekomendasi" 
+                      placeholder="ID Rekomendasi">
+                    <label for="id_rekomendasi">ID Rekomendasi</label>
+                  </div>
+                </div>
+
+                {% if 'admin' in role or 'Anggota' in role %}
+                <a href="#add_form" class="btn btn-primary" onclick="Add()"
+                  >Tambah</a
+                >
+                {% endif %}
+                <button class="btn btn-success" type="submit">View</button>
+
+                {% if rekomendasi != None %}
+                <div style="overflow-x: auto; margin-top: 10px">
+                  <table
+                    class="table table-hover"
+                    style="width: 2500px"
+                    id="table-phase"
+                  >
+                    <thead>
+                      <th>No.</th>
+                      <th>Stages</th>
+                      <th>Kegiatan</th>
+                      <th>Hasil Observasi</th>
+                      <th>Kriteria</th>
+                      <th>Judul & Kondisi</th>
+                      <th>Penyebab</th>
+                      <th>Dampak</th>
+                      <th>Rekomendasi</th>
+                      <th>Correction Plan (CP)</th>
+                      <th>Target Date (CP)</th>
+                      <th>Penanggung Jawab (CP)</th>
+                      <th>Status (CP)</th>
+                      <th>Corrective Action Plan (CAP)</th>
+                      <th>Target Date (CAP)</th>
+                      <th>Penanggung Jawab (CAP)</th>
+                      <th>Status (CAP)</th>
+                      <th>Kategori Isu</th>
+                      <th>Jenis Risiko</th>
+                      <th>Tingkat Risiko</th>
+                      <th>Action</th>
+                      <th>Comment</th>
+                    </thead>
+                    <tbody>
+                      {% for rek in rekomendasi %}
+                      <tr>
+                        <td>{{loop.index}}</td>
+                        <td>
+                          {% if rek[31] == None %} {{rek[15]}} {% else %}
+                          {{rek[31]}} {% endif %}
+                        </td>
+                        <td>{{rek[5]}}</td>
+                        <td>{{rek[6]}}</td>
+                        <td>{{rek[7]}}</td>
+                        <td>{{rek[8]}}</td>
+                        <td>{{rek[9]}}</td>
+                        <td>{{rek[10]}}</td>
+                        <td>{{rek[18]}}</td>
+                        <td>{{rek[19]}}</td>
+                        <td>{{rek[20]}}</td>
+                        <td>{{rek[21]}} : {{rek[22]}}</td>
+                        <td>{{rek[23]}}</td>
+                        <td>{{rek[24]}}</td>
+                        <td>{{rek[25]}}</td>
+                        <td>{{rek[26]}} : {{rek[27]}}</td>
+                        <td>{{rek[28]}}</td>
+                        <td>{{rek[3]}}</td>
+                        <td>{{rek[4]}}</td>
+                        <td>{{rek[14]}}</td>
+                        <td>
+                          <a
+                            href="/form_view_rekomendasi?id_rekomendasi={{rek[17]}}"
+                            class="btn btn-success"
+                            ><i class="fa-solid fa-eye"></i
+                          ></a>
+
+                          {% if user_name == rek[2] %} {% if rek[31] ==
+                          'Rejected by Ketua Tim' or rek[31] == 'On Progress'%}
+                          <a
+                            href="/update_rekomendasi?id_rekomendasi={{rek[17]}}"
+                            class="btn btn-warning"
+                            title="Update Rekomendasi"
+                            ><i class="fa-solid fa-pen-to-square"></i
+                          ></a>
+                          {% endif %} {# {% if rek[31] == 'On Progress' %}
+                          <a
+                            href="/form_draft_temuan?id_draft={{rek[16]}}"
+                            class="btn btn-warning"
+                            title="Update Draft"
+                            ><i class="fa-solid fa-pen-to-square"></i
+                          ></a>
+                          {% endif %} #} {% endif %} {% if 'admin' in role or
+                          'Ketua Tim' in role %} {% if user_name == rek[1] %} {%
+                          if rek[31] == 'Rejected by VP' or rek[31] ==
+                          'Submitted' %}
+                          <a
+                            href="/form_review_rekomendasi_ketua?id_rekomendasi={{rek[17]}}"
+                            class="btn btn-primary"
+                            title="Review Ketua Tim"
+                            ><i class="fa-solid fa-clipboard-check"></i
+                          ></a>
+                          {% endif %} {% endif %} {% endif %} {% if 'admin' in
+                          role or 'VP Audit Internal' in role %} {% if rek[31]
+                          == 'Approved by Ketua Tim' %}
+                          <a
+                            href="/form_review_rekomendasi_vp?id_rekomendasi={{rek[17]}}"
+                            class="btn btn-primary"
+                            title="Review VP Internal Audit"
+                            ><i class="fa-solid fa-clipboard-check"></i
+                          ></a>
+                          {% endif %} {% endif %}
+                        </td>
+                        <td>
+                          {% if rek[30] != None %} {{rek[30]}} {% endif %}
+                        </td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </form>
+
+  <div class="form-popup" id="add_form" style="display: none">
+    <form
+      id="form_tambah_draft"
+      method="POST"
+      action="/tambah_draft_temuan"
+      enctype="multipart/form-data"
+    >
+      <section class="section">
+        <div class="container-fluid">
+          <div class="row">
+            <div class="col-lg-12">
+              <div class="card">
+                <div class="card-body">
+                  <h5 class="card-title">Tambah Draft Temuan</h5>
+
+                  <input
+                    type="text"
+                    name="get_nama_penugasan"
+                    id="get_nama_penugasan"
+                    hidden
+                  />
+
+                  <input
+                    type="text"
+                    name="id_worksheet"
+                    id="id_worksheet"
+                    hidden
+                  />
+                  <input
+                    type="text"
+                    name="nama_penugasan_add"
+                    id="nama_penugasan_add"
+                    hidden
+                  />
+                  <div class="row mb-3">
+                    <div class="col-md-3">
+                      <label for="" style="margin-top: 4px"
+                        >Nama Penugasan Audit</label
+                      >
+                    </div>
+                    <div class="col-md-3">
+                      <select
+                        name="list_nama_penugasan"
+                        id="list_nama_penugasan"
+                        class="form-select"
+                        required
+                      >
+                        <option selected disabled value="">
+                          -- Pilih Opsi --
+                        </option>
+                        {% for work in worksheet %}
+                        <option
+                          value="{{work[0]}}_^__{{work[1]}}_^__{{work[3]}}_^__{{work[9]}}_^__{{work[2]}}"
+                        >
+                          {{ work[1] }}
+                        </option>
+                        {% endfor %}
+                      </select>
+                    </div>
+
+                    <div class="col-md-3">
+                      <label for="">Tahun : </label>
+                    </div>
+                    <div class="col-md-3">
+                      <input
+                        type="text"
+                        class="form-control"
+                        name="tahun_add"
+                        id="tahun_add"
+                        placeholder="Tahun"
+                        readonly
+                      />
+                    </div>
+                  </div>
+
+                  <div class="row mb-3">
+                    <div class="col-md-3">
+                      <label for="" style="margin-top: 4px">Ketua Tim : </label>
+                    </div>
+                    <div class="col-md-3">
+                      <input
+                        type="text"
+                        class="form-control"
+                        id="ketuaTim"
+                        name="ketua_tim"
+                        placeholder="Ketua Tim"
+                        readonly
+                      />
+                    </div>
+                    <div class="col-md-3">
+                      <label for="" style="margin-top: 4px">Anggota : </label>
+                    </div>
+                    <div class="col-md-3">
+                      <input
+                        type="text"
+                        class="form-control"
+                        id="anggota_add"
+                        name="update_person"
+                        placeholder="Anggota"
+                        readonly
+                      />
+                    </div>
+                  </div>
+
+                  <div class="row">
+                    <div class="col-md-3 mb-3">
+                      <div class="form-floating">
+                        <select
+                          name="kategori_isu"
+                          id="kategori_isu"
+                          class="form-select"
+                          required
+                        >
+                          <option selected disabled value="">
+                            -- Pilih Opsi --
+                          </option>
+                          {% for kategori in kategori_isu %}
+                          <option value="{{kategori[1]}}">
+                            {{ kategori[1] }}
+                          </option>
+                          {% endfor %}
+                        </select>
+                        <label for="">Kategori Isu</label>
+                      </div>
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+                      <div class="form-floating">
+                        <select
+                          name="jenis_resiko"
+                          id="jenis_resiko"
+                          class="form-select"
+                          required
+                        >
+                          <option selected disabled value="">
+                            -- Pilih Opsi --
+                          </option>
+                          {% for jenis in jenis_resiko %}
+                          <option value="{{jenis[1]}}">{{ jenis[1] }}</option>
+                          {% endfor %}
+                        </select>
+                        <label for="">Jenis Risiko</label>
+                      </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                      <div class="form-floating">
+                        <select
+                          name="rating_resiko"
+                          id="rating_resiko"
+                          class="form-select"
+                          required
+                        >
+                          <option selected disabled value="">
+                            -- Pilih Opsi --
+                          </option>
+                          {% for rating in rating_resiko %}
+                          <option value="{{rating[1]}}">{{ rating[1] }}</option>
+                          {% endfor %}
+                        </select>
+                        <label for="">Tingkat Risiko</label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="row mb-2">
+                    <div class="col-md-3 mb-3">
+                      <label for="">Kegiatan</label>
+                      <input
+                        type="text"
+                        class="form-control"
+                        id="floatingName"
+                        name="kegiatan"
+                        placeholder="Kegiatan"
+                        required
+                      />
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+                      <label for="">Hasil Observasi</label>
+                      <input
+                        type="text"
+                        class="form-control"
+                        id="floatingName"
+                        name="hasil_observasi"
+                        placeholder="Hasil Observasi"
+                        required
+                      />
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+                      <label for="">Kriteria</label>
+                      <input
+                        type="text"
+                        class="form-control"
+                        id="floatingName"
+                        name="kriteria"
+                        placeholder="Kriteria"
+                        required
+                      />
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+                      <label for="">Judul & Kondisi</label>
+                      <input
+                        type="text"
+                        class="form-control"
+                        id="floatingName"
+                        name="kondisi"
+                        placeholder="Judul & Kondisi"
+                        required
+                      />
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+                      <label for="">Penyebab</label>
+                      <input
+                        type="text"
+                        class="form-control"
+                        id="floatingName"
+                        name="penyebab"
+                        placeholder="Penyebab"
+                        required
+                      />
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+                      <label for="">Dampak</label>
+                      <input
+                        type="text"
+                        class="form-control"
+                        id="floatingName"
+                        name="dampak"
+                        placeholder="Dampak"
+                        required
+                      />
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+                      <label for="">Evidence</label>
+                      <input
+                        type="file"
+                        class="form-control form-control-sm"
+                        id="floatingName"
+                        name="evidence"
+                        placeholder="Evidence"
+                        multiple
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div class="row d-flex justify-content-between">
+                    <a class="btn btn-danger col-md-3" onclick="Close()"
+                      >Close</a
+                    >
+                    <button class="btn btn-primary col-md-3" type="submit">
+                      Tambah
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </form>
+  </div>
+</main>
+{% endblock %} {% block page_specific_scripts %}
+<script>
+  let select_penugasan = document.getElementById("list_nama_penugasan");
+  select_penugasan.addEventListener("change", function () {
+    // data            = this.value.split('-')
+    data = this.value.split("_^__");
+
+    if (data.length === 5) {
+      id_worksheet = data[0];
+      nama_penugasan = data[1];
+      update_person = data[2];
+      ketua_tim = data[3];
+      tahun = data[4];
+
+      document.getElementById("id_worksheet").value = id_worksheet;
+      document.getElementById("nama_penugasan_add").value = nama_penugasan;
+      document.getElementById("anggota_add").value = update_person;
+      document.getElementById("ketuaTim").value = ketua_tim;
+      document.getElementById("tahun_add").value = tahun;
+    } else {
+      console.error("Split data gagal. Format tidak sesuai: ", this.value);
+    }
+  });
+
+  // Validasi HTML required sebelum submit
+  document.getElementById("form_tambah_draft").addEventListener("submit", function (e) {
+    if (!this.checkValidity()) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.reportValidity();
+    }
+  });
+</script>
+{% endblock %}
