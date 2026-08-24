@@ -71,6 +71,20 @@ Tindak Lanjut {% endblock %} {% block content %}
                 <h5 class="card-title d-flex justify-content-between">
                   Form Update Progress Tindak Lanjut
                 </h5>
+                {% if user_unit %}
+                <div class="alert alert-info py-2" role="alert">
+                  Unit Anda: <strong>{{ user_unit }}</strong>.
+                  {% if can_edit_cp and can_edit_cap %}
+                    Anda berwenang mengisi progress <strong>CP dan CAP</strong>.
+                  {% elif can_edit_cp %}
+                    Anda hanya berwenang mengisi progress <strong>CP</strong>.
+                  {% elif can_edit_cap %}
+                    Anda hanya berwenang mengisi progress <strong>CAP</strong>.
+                  {% else %}
+                    Anda tidak berwenang mengisi progress CP/CAP pada rekomendasi ini.
+                  {% endif %}
+                </div>
+                {% endif %}
 
                 <input
                   type="text"
@@ -476,9 +490,11 @@ Tindak Lanjut {% endblock %} {% block content %}
                       type="text"
                       class="form-control"
                       id="floatingName"
-                      value="{{progress_cp[0][2]}}"
+                      value="{{ progress_cp[0].progress if progress_cp[0].progress is defined else progress_cp[0][3] }}"
                       name="update_progress_cp"
                       placeholder="Update Progress (CP)"
+                      {% if not can_edit_cp %}disabled data-owner-locked="1"{% endif %}
+                      {% if can_edit_cp %}required{% endif %}
                     />
                     {% else %}
                     <input
@@ -488,6 +504,8 @@ Tindak Lanjut {% endblock %} {% block content %}
                       value=""
                       name="update_progress_cp"
                       placeholder="Update Progress (CP)"
+                      {% if not can_edit_cp %}disabled data-owner-locked="1"{% endif %}
+                      {% if can_edit_cp %}required{% endif %}
                     />
                     {% endif %}
                   </div>
@@ -498,9 +516,11 @@ Tindak Lanjut {% endblock %} {% block content %}
                       type="text"
                       class="form-control"
                       id="floatingName"
-                      value="{{progress_cap[0][2]}}"
+                      value="{{ progress_cap[0].progress if progress_cap[0].progress is defined else progress_cap[0][3] }}"
                       name="update_progress_cap"
                       placeholder="Update Progress (CAP)"
+                      {% if not can_edit_cap %}disabled data-owner-locked="1"{% endif %}
+                      {% if can_edit_cap %}required{% endif %}
                     />
                     {% else %}
                     <input
@@ -510,6 +530,8 @@ Tindak Lanjut {% endblock %} {% block content %}
                       value=""
                       name="update_progress_cap"
                       placeholder="Update Progress (CAP)"
+                      {% if not can_edit_cap %}disabled data-owner-locked="1"{% endif %}
+                      {% if can_edit_cap %}required{% endif %}
                     />
                     {% endif %}
                   </div>
@@ -525,7 +547,8 @@ Tindak Lanjut {% endblock %} {% block content %}
                       name="evidence_cp"
                       placeholder="Evidence"
                       multiple
-                      {% if not evidence_cp or evidence_cp|length == 0 %}required{% endif %}
+                      {% if not can_edit_cp %}disabled data-owner-locked="1"{% endif %}
+                      {% if can_edit_cp and (not evidence_cp or evidence_cp|length == 0) %}required{% endif %}
                     />
                   </div>
                   <div class="col-md-6 mb-3">
@@ -537,7 +560,8 @@ Tindak Lanjut {% endblock %} {% block content %}
                       name="evidence_cap"
                       placeholder="Evidence"
                       multiple
-                      {% if not evidence_cap or evidence_cap|length == 0 %}required{% endif %}
+                      {% if not can_edit_cap %}disabled data-owner-locked="1"{% endif %}
+                      {% if can_edit_cap and (not evidence_cap or evidence_cap|length == 0) %}required{% endif %}
                     />
                   </div>
                 </div>
@@ -561,16 +585,18 @@ Tindak Lanjut {% endblock %} {% block content %}
                               >
                             </td>
                             <td>
+                              {% if can_edit_cp %}
                               <a
                                 href="/delete_evidence_cp_close?id_rekomendasi={{id_rekomendasi}}&id_evidence={{cp[0]}}"
                                 style="color: red"
                                 onclick="
                                   return confirm(
-                                    'Yakin ingin menghapus Rekomendasi ini ?',
+                                    'Yakin ingin menghapus Evidence ini ?',
                                   );
                                 "
                                 ><i class="fa-solid fa-trash-can"></i
                               ></a>
+                              {% endif %}
                             </td>
                           </tr>
                           {% endfor %}
@@ -596,16 +622,18 @@ Tindak Lanjut {% endblock %} {% block content %}
                               >
                             </td>
                             <td>
+                              {% if can_edit_cap %}
                               <a
                                 href="/delete_evidence_cap_close?id_rekomendasi={{id_rekomendasi}}&id_evidence={{cap[0]}}"
                                 style="color: red"
                                 onclick="
                                   return confirm(
-                                    'Yakin ingin menghapus Rekomendasi ini ?',
+                                    'Yakin ingin menghapus Evidence ini ?',
                                   );
                                 "
                                 ><i class="fa-solid fa-trash-can"></i
                               ></a>
+                              {% endif %}
                             </td>
                           </tr>
                           {% endfor %}
@@ -682,38 +710,48 @@ Tindak Lanjut {% endblock %} {% block content %}
 
       function toggleFileInputs() {
         // Logika untuk CP
-        const isCpEmpty =
-          !inputCp.value ||
-          inputCp.value.trim() === "" ||
-          inputCp.value === "None";
-        if (isCpEmpty) {
+        if (updateCp && updateCp.dataset.ownerLocked === '1') {
           updateCp.disabled = true;
-          fileCp.disabled = true;
-          updateCp.value = "";
-        } else {
-          updateCp.disabled = false;
-          fileCp.disabled = false;
+          if (fileCp) fileCp.disabled = true;
+        } else if (updateCp && fileCp && inputCp) {
+          const isCpEmpty =
+            !inputCp.value ||
+            inputCp.value.trim() === "" ||
+            inputCp.value === "None";
+          if (isCpEmpty) {
+            updateCp.disabled = true;
+            fileCp.disabled = true;
+            updateCp.value = "";
+          } else {
+            updateCp.disabled = false;
+            fileCp.disabled = false;
+          }
         }
 
         // Logika untuk CAP
-        const isCapEmpty =
-          !inputCap.value ||
-          inputCap.value.trim() === "" ||
-          inputCap.value === "None";
-        if (isCapEmpty) {
+        if (updateCap && updateCap.dataset.ownerLocked === '1') {
           updateCap.disabled = true;
-          fileCap.disabled = true;
-          updateCap.value = "";
-        } else {
-          updateCap.disabled = false;
-          fileCap.disabled = false;
+          if (fileCap) fileCap.disabled = true;
+        } else if (updateCap && fileCap && inputCap) {
+          const isCapEmpty =
+            !inputCap.value ||
+            inputCap.value.trim() === "" ||
+            inputCap.value === "None";
+          if (isCapEmpty) {
+            updateCap.disabled = true;
+            fileCap.disabled = true;
+            updateCap.value = "";
+          } else {
+            updateCap.disabled = false;
+            fileCap.disabled = false;
+          }
         }
       }
 
       toggleFileInputs();
 
-      inputCp.addEventListener("input", toggleFileInputs);
-      inputCap.addEventListener("input", toggleFileInputs);
+      if (inputCp) inputCp.addEventListener("input", toggleFileInputs);
+      if (inputCap) inputCap.addEventListener("input", toggleFileInputs);
     });
 
     // Kategori Issue

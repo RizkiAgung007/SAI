@@ -540,7 +540,7 @@
                           type="text"
                           class="form-control"
                           id="floatingName"
-                          value="{{progress_cp[0][2]}}"
+                          value="{{ progress_cp[0].progress if progress_cp[0].progress is defined else progress_cp[0][3] }}"
                           name="update_progress_cp"
                           placeholder="Update Progress (CP)"
                           disabled
@@ -593,7 +593,7 @@
                           type="text"
                           class="form-control"
                           id="floatingName"
-                          value="{{progress_cap[0][2]}}"
+                          value="{{ progress_cap[0].progress if progress_cap[0].progress is defined else progress_cap[0][3] }}"
                           name="update_progress_cap"
                           placeholder="Update Progress (CAP)"
                           disabled

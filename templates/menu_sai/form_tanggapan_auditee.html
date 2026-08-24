@@ -71,6 +71,20 @@ endblock %} {% block content %}
                 <h5 class="card-title d-flex justify-content-between">
                   Form Tanggapan Auditee
                 </h5>
+                {% if user_unit %}
+                <div class="alert alert-info py-2" role="alert">
+                  Unit Anda: <strong>{{ user_unit }}</strong>.
+                  {% if can_edit_cp and can_edit_cap %}
+                    Anda berwenang mengisi <strong>CP dan CAP</strong>.
+                  {% elif can_edit_cp %}
+                    Anda hanya berwenang mengisi <strong>Correction Plan (CP)</strong>. CAP diisi oleh unit penanggung jawab CAP.
+                  {% elif can_edit_cap %}
+                    Anda hanya berwenang mengisi <strong>Corrective Action Plan (CAP)</strong>. CP diisi oleh unit penanggung jawab CP.
+                  {% else %}
+                    Anda tidak berwenang mengisi CP/CAP pada rekomendasi ini.
+                  {% endif %}
+                </div>
+                {% endif %}
 
                 <input
                   type="text"
@@ -320,6 +334,8 @@ endblock %} {% block content %}
                         value="{{rekomendasi[0][2] or ''}}"
                         name="correction_plan"
                         placeholder="Correction Plan"
+                        {% if not can_edit_cp %}disabled data-owner-locked="1"{% endif %}
+                        {% if can_edit_cp %}required{% endif %}
                       />
                     </div>
                   </div>
@@ -334,6 +350,8 @@ endblock %} {% block content %}
                         value="{{rekomendasi[0][7] or ''}}"
                         name="corrective_action_plan"
                         placeholder="Corrective Action Plan"
+                        {% if not can_edit_cap %}disabled data-owner-locked="1"{% endif %}
+                        {% if can_edit_cap %}required{% endif %}
                       />
                     </div>
                   </div>
@@ -350,6 +368,8 @@ endblock %} {% block content %}
                         value="{{rekomendasi[0][3]}}"
                         name="target_date_cp"
                         placeholder="Target Date"
+                        {% if not can_edit_cp %}disabled data-owner-locked="1"{% endif %}
+                        {% if can_edit_cp %}required{% endif %}
                       />
                     </div>
                   </div>
@@ -364,6 +384,8 @@ endblock %} {% block content %}
                         value="{{rekomendasi[0][8]}}"
                         name="target_date_cap"
                         placeholder="Target Action Plan"
+                        {% if not can_edit_cap %}disabled data-owner-locked="1"{% endif %}
+                        {% if can_edit_cap %}required{% endif %}
                       />
                     </div>
                   </div>
@@ -475,7 +497,8 @@ endblock %} {% block content %}
                       name="evidence_cp"
                       placeholder="Evidence"
                       multiple
-                      {% if not evidence_cp or evidence_cp|length == 0 %}required{% endif %}
+                      {% if not can_edit_cp %}disabled data-owner-locked="1"{% endif %}
+                      {% if can_edit_cp and (not evidence_cp or evidence_cp|length == 0) %}required{% endif %}
                     />
                   </div>
                   <div class="col-md-6 mb-3">
@@ -487,7 +510,8 @@ endblock %} {% block content %}
                       name="evidence_cap"
                       placeholder="Evidence"
                       multiple
-                      {% if not evidence_cap or evidence_cap|length == 0 %}required{% endif %}
+                      {% if not can_edit_cap %}disabled data-owner-locked="1"{% endif %}
+                      {% if can_edit_cap and (not evidence_cap or evidence_cap|length == 0) %}required{% endif %}
                     />
                   </div>
                 </div>
@@ -511,16 +535,18 @@ endblock %} {% block content %}
                               >
                             </td>
                             <td>
+                              {% if can_edit_cp %}
                               <a
                                 href="/delete_evidence_cp?id_rekomendasi={{id_rekomendasi}}&id_evidence={{cp[0]}}"
                                 style="color: red"
                                 onclick="
                                   return confirm(
-                                    'Yakin ingin menghapus Rekomendasi ini ?',
+                                    'Yakin ingin menghapus Evidence ini ?',
                                   );
                                 "
                                 ><i class="fa-solid fa-trash-can"></i
                               ></a>
+                              {% endif %}
                             </td>
                           </tr>
                           {% endfor %}
@@ -546,16 +572,18 @@ endblock %} {% block content %}
                               >
                             </td>
                             <td>
+                              {% if can_edit_cap %}
                               <a
                                 href="/delete_evidence_cap?id_rekomendasi={{id_rekomendasi}}&id_evidence={{cap[0]}}"
                                 style="color: red"
                                 onclick="
                                   return confirm(
-                                    'Yakin ingin menghapus Rekomendasi ini ?',
+                                    'Yakin ingin menghapus Evidence ini ?',
                                   );
                                 "
                                 ><i class="fa-solid fa-trash-can"></i
                               ></a>
+                              {% endif %}
                             </td>
                           </tr>
                           {% endfor %}
@@ -590,10 +618,14 @@ endblock %} {% block content %}
   {% endblock %} {% block page_specific_scripts %}
   <script>
     let target_plan_date = document.getElementById("target_plan_date");
-    target_plan_date.min = new Date().toISOString().split("T")[0];
+    if (target_plan_date && !target_plan_date.disabled) {
+      target_plan_date.min = new Date().toISOString().split("T")[0];
+    }
 
     let target_action_date = document.getElementById("target_action_date");
-    target_action_date.min = new Date().toISOString().split("T")[0];
+    if (target_action_date && !target_action_date.disabled) {
+      target_action_date.min = new Date().toISOString().split("T")[0];
+    }
 
     // let select_penugasan = document.getElementById('list_nama_penugasan')
     // select_penugasan.addEventListener('change', function () {
@@ -618,7 +650,7 @@ endblock %} {% block content %}
     //     }
     // }
 
-    // Auto disabled input
+    // Auto disabled input — hormati kepemilikan unit (data-owner-locked)
     document.addEventListener("DOMContentLoaded", function () {
       const inputCp = document.getElementById("input_cp");
       const fileCp = document.getElementById("file_cp");
@@ -627,42 +659,55 @@ endblock %} {% block content %}
       const inputCap = document.getElementById("input_cap");
       const fileCap = document.getElementById("file_cap");
 
-      function toggleFileInputs() {
-        // Kontrol CP
-        if (inputCp.value.trim() === "") {
-          inputCp.disabled = true;
-          targetCp.disabled = true;
-          fileCp.disabled = true;
-          inputCp.classList.add("form-control");
-          targetCp.classList.add("form-control");
-          fileCp.classList.add("form-control");
-        } else {
-          inputCp.disabled = false;
-          targetCp.disabled = false;
-          fileCp.disabled = false;
-        }
+      function isLocked(el) {
+        return el && el.getAttribute("data-owner-locked") === "1";
+      }
 
-        // Kontrol CAP
-        if (inputCap.value.trim() === "") {
-          inputCap.disabled = true;
-          targetCap.disabled = true;
-          fileCap.disabled = true;
-          inputCap.classList.add("form-control");
-          targetCap.classList.add("form-control");
-          fileCap.classList.add("form-control");
-        } else {
-          inputCap.disabled = false;
-          targetCap.disabled = false;
-          fileCap.disabled = false;
+      function lockSide(inputEl, targetEl, fileEl) {
+        if (inputEl) {
+          inputEl.disabled = true;
+          inputEl.removeAttribute("required");
+        }
+        if (targetEl) {
+          targetEl.disabled = true;
+          targetEl.removeAttribute("required");
+        }
+        if (fileEl) {
+          fileEl.disabled = true;
+          fileEl.removeAttribute("required");
         }
       }
 
-      // Jalankan saat load
-      toggleFileInputs();
+      function toggleFileInputs() {
+        // Sisi yang dikunci ownership tidak boleh diaktifkan JS
+        if (isLocked(inputCp) || isLocked(targetCp) || isLocked(fileCp)) {
+          lockSide(inputCp, targetCp, fileCp);
+        } else if (inputCp && fileCp && targetCp) {
+          const isCpEmpty = !inputCp.value || inputCp.value.trim() === "" || inputCp.value === "None";
+          if (isCpEmpty) {
+            fileCp.disabled = true;
+            fileCp.removeAttribute("required");
+          } else {
+            fileCp.disabled = false;
+          }
+        }
 
-      // Jalankan saat mengetik
-      inputCp.addEventListener("input", toggleFileInputs);
-      inputCap.addEventListener("input", toggleFileInputs);
+        if (isLocked(inputCap) || isLocked(targetCap) || isLocked(fileCap)) {
+          lockSide(inputCap, targetCap, fileCap);
+        } else if (inputCap && fileCap && targetCap) {
+          const isCapEmpty = !inputCap.value || inputCap.value.trim() === "" || inputCap.value === "None";
+          if (isCapEmpty) {
+            fileCap.disabled = true;
+            fileCap.removeAttribute("required");
+          } else {
+            fileCap.disabled = false;
+          }
+        }
+      }
+
+      toggleFileInputs();
+      if (inputCp && !isLocked(inputCp)) inputCp.addEventListener("input", toggleFileInputs);
+      if (inputCap && !isLocked(inputCap)) inputCap.addEventListener("input", toggleFileInputs);
     });
 
     // Kategori Issue

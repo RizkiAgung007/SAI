@@ -131,210 +131,321 @@ def form_tanggapan_auditee():
     if 'user' not in session:
         return http_resp.redirect_to('home_routes.home')
     db = open_sai_session()
+    from application.cp_cap_ownership import resolve_cp_cap_rights
+    from application.evidence_required import require_existing_or_upload, reject_evidence
+
     if request.method == 'POST':
+        id_draft = request.form.get('id_draft')
+        id_rekomendasi = request.form.get('id_rekomendasi')
+        rek = orm.get_rekomendasi(db, id_rekomendasi)
+        if not rek:
+            db_gw.close(db)
+            return http_resp.redirect_to('sai_routes.draft_temuan_auditee')
 
-        id_draft        = request.form.get('id_draft')
-        id_rekomendasi  = request.form.get('id_rekomendasi')
+        rights = resolve_cp_cap_rights(db, orm, user_email, user_role, rek)
+        if not rights['can_edit_cp'] and not rights['can_edit_cap']:
+            db_gw.close(db)
+            return reject_evidence('Gagal! Unit Anda tidak berwenang mengisi CP/CAP pada rekomendasi ini.')
 
-        # update rekomendasi
-        correction_plan         = request.form.get('correction_plan')
-        target_date_cp          = request.form.get('target_date_cp') or None
-        corrective_action_plan  = request.form.get('corrective_action_plan')
-        target_date_cap         = request.form.get('target_date_cap') or None
-
-        update_rekomendasi = text(f"update sai_par_rekomendasi_draft set correction_plan = :correction_plan,\
-                                target_date_cp = :target_date_cp, corrective_action_plan = :corrective_action_plan, target_date_cap = :target_date_cap\
-                                where id_rekomendasi = '{id_rekomendasi}'")
-        par_rekomendasi = {
-            "correction_plan" : correction_plan,
-            "target_date_cp" : target_date_cp,
-            "corrective_action_plan" : corrective_action_plan,
-            "target_date_cap" : target_date_cap
-        }
-        db_gw.execute(db, update_rekomendasi, par_rekomendasi)
-
-        from application.evidence_required import require_existing_or_upload, reject_evidence
-
-        # Evidence CP & CAP wajib jika field terkait diisi; jika keduanya diisi keduanya wajib
         correction_plan = (request.form.get('correction_plan') or '').strip()
+        target_date_cp = request.form.get('target_date_cp') or None
         corrective_action_plan = (request.form.get('corrective_action_plan') or '').strip()
+        target_date_cap = request.form.get('target_date_cap') or None
         evidence_cp = request.files.getlist('evidence_cp')
         evidence_cap = request.files.getlist('evidence_cap')
         count_ev_cp = orm.count_evidence_cp(db, id_rekomendasi)
         count_ev_cap = orm.count_evidence_cap(db, id_rekomendasi)
 
-        if correction_plan:
+        # Pertahankan nilai sisi yang bukan milik user
+        new_cp = correction_plan if rights['can_edit_cp'] else (rek.correction_plan or '')
+        new_td_cp = target_date_cp if rights['can_edit_cp'] else rek.target_date_cp
+        new_cap = corrective_action_plan if rights['can_edit_cap'] else (rek.corrective_action_plan or '')
+        new_td_cap = target_date_cap if rights['can_edit_cap'] else rek.target_date_cap
+
+        if rights['can_edit_cp'] and correction_plan:
             bad = require_existing_or_upload(
-                count_ev_cp, evidence_cp,
-                'Gagal! Evidence (CP) wajib diisi.',
+                count_ev_cp, evidence_cp, 'Gagal! Evidence (CP) wajib diisi.',
             )
             if bad:
                 db_gw.close(db)
                 return bad
-        if corrective_action_plan:
+        if rights['can_edit_cap'] and corrective_action_plan:
             bad = require_existing_or_upload(
-                count_ev_cap, evidence_cap,
-                'Gagal! Evidence (CAP) wajib diisi.',
+                count_ev_cap, evidence_cap, 'Gagal! Evidence (CAP) wajib diisi.',
             )
             if bad:
                 db_gw.close(db)
                 return bad
-        # Minimal salah satu jalur CP/CAP harus punya evidence jika form disimpan dengan isi
-        if not correction_plan and not corrective_action_plan:
-            # tetap izinkan simpan kosong? User minta evidence wajib — jika tidak isi CP/CAP, tidak perlu evidence
-            pass
+
+        update_rekomendasi = text("""
+            UPDATE sai_par_rekomendasi_draft
+            SET correction_plan = :correction_plan,
+                target_date_cp = :target_date_cp,
+                corrective_action_plan = :corrective_action_plan,
+                target_date_cap = :target_date_cap
+            WHERE id_rekomendasi = :id_rekomendasi
+        """)
+        db_gw.execute(db, update_rekomendasi, {
+            'correction_plan': new_cp or None,
+            'target_date_cp': new_td_cp,
+            'corrective_action_plan': new_cap or None,
+            'target_date_cap': new_td_cap,
+            'id_rekomendasi': id_rekomendasi,
+        })
 
         filetime = str(datetime.now().strftime('%Y%m%d%H%M%S'))
-
-        for file in evidence_cp:
-            if file.filename != '':
-                filename = secure_filename(filetime + '-' + file.filename)
-                filepath = os.path.join(Config.UPLOAD_FOLDER_SAI, filename)
-                file.save(filepath)
-                db_gw.add(db, SaiParEvidenceCp(evidence=filename, id_rekomendasi=id_rekomendasi))
-
-        for file in evidence_cap:
-            if file.filename != '':
-                filename = secure_filename(filetime + '-' + file.filename)
-                filepath = os.path.join(Config.UPLOAD_FOLDER_SAI, filename)
-                file.save(filepath)
-                db_gw.add(db, SaiParEvidenceCap(evidence=filename, id_rekomendasi=id_rekomendasi))
+        if rights['can_edit_cp']:
+            for file in evidence_cp:
+                if file.filename != '':
+                    filename = secure_filename(filetime + '-' + file.filename)
+                    filepath = os.path.join(Config.UPLOAD_FOLDER_SAI, filename)
+                    file.save(filepath)
+                    db_gw.add(db, SaiParEvidenceCp(evidence=filename, id_rekomendasi=id_rekomendasi))
+        if rights['can_edit_cap']:
+            for file in evidence_cap:
+                if file.filename != '':
+                    filename = secure_filename(filetime + '-' + file.filename)
+                    filepath = os.path.join(Config.UPLOAD_FOLDER_SAI, filename)
+                    file.save(filepath)
+                    db_gw.add(db, SaiParEvidenceCap(evidence=filename, id_rekomendasi=id_rekomendasi))
 
         db_gw.commit(db)
+        db_gw.close(db)
+        return http_resp.redirect_to('sai_routes.form_tanggapan_auditee', id_rekomendasi=id_rekomendasi)
 
-        return http_resp.redirect_to('sai_routes.form_tanggapan_auditee', id_rekomendasi = id_rekomendasi)
-    else :
+    id_rekomendasi = request.args.get('id_rekomendasi')
+    rek_obj = orm.get_rekomendasi(db, id_rekomendasi)
+    rekomendasi = [rek_obj] if rek_obj else []
+    if not rekomendasi:
+        db_gw.close(db)
+        return http_resp.redirect_to('sai_routes.draft_temuan_auditee')
 
-        id_rekomendasi = request.args.get('id_rekomendasi')
-        rek_obj = orm.get_rekomendasi(db, id_rekomendasi)
-        rekomendasi = [rek_obj] if rek_obj else []
+    rights = resolve_cp_cap_rights(db, orm, user_email, user_role, rek_obj)
+    id_draft = rekomendasi[0][12]
 
-        id_draft = rekomendasi[0][12]
+    evidence = orm.list_evidence_draft(db, id_draft)
+    draft_obj = orm.get_draft(db, id_draft)
+    draft = [draft_obj] if draft_obj else []
+    kategori_isu = orm.list_kategori_isu(db)
+    jenis_resiko = orm.list_jenis_resiko(db)
+    rating_resiko = orm.list_rating_resiko(db)
+    status = orm.list_status(db)
+    dept = orm.list_departement(db)
+    unit = orm.list_unit(db)
+    evidence_cp = sorted(orm.list_evidence_cp(db, id_rekomendasi), key=lambda r: r.id_evidence or 0, reverse=True)
+    evidence_cap = sorted(orm.list_evidence_cap(db, id_rekomendasi), key=lambda r: r.id_evidence or 0, reverse=True)
 
-        evidence = orm.list_evidence_draft(db, id_draft)
-        draft_obj = orm.get_draft(db, id_draft)
-        draft = [draft_obj] if draft_obj else []
-        kategori_isu = orm.list_kategori_isu(db)
-        jenis_resiko = orm.list_jenis_resiko(db)
-        rating_resiko = orm.list_rating_resiko(db)
-        status = orm.list_status(db)
-        dept = orm.list_departement(db)
-        unit = orm.list_unit(db)
-        evidence_cp = sorted(orm.list_evidence_cp(db, id_rekomendasi), key=lambda r: r.id_evidence or 0, reverse=True)
-        evidence_cap = sorted(orm.list_evidence_cap(db, id_rekomendasi), key=lambda r: r.id_evidence or 0, reverse=True)
+    resp = http_resp.template(
+        '/menu_sai/form_tanggapan_auditee.html',
+        id_draft=id_draft,
+        id_rekomendasi=id_rekomendasi,
+        rekomendasi=rekomendasi,
+        draft=draft,
+        evidence=evidence,
+        kategori_isu=kategori_isu,
+        jenis_resiko=jenis_resiko,
+        rating_resiko=rating_resiko,
+        status=status,
+        dept=dept,
+        unit=unit,
+        user_name=user_name,
+        user_email=user_email,
+        role=user_role,
+        evidence_cp=evidence_cp,
+        evidence_cap=evidence_cap,
+        can_edit_cp=rights['can_edit_cp'],
+        can_edit_cap=rights['can_edit_cap'],
+        user_unit=rights['user_unit'],
+    )
+    db_gw.close(db)
+    return resp
 
-        return http_resp.template('/menu_sai/form_tanggapan_auditee.html', id_draft = id_draft, id_rekomendasi = id_rekomendasi, rekomendasi = rekomendasi, draft = draft, evidence = evidence, kategori_isu = kategori_isu, jenis_resiko = jenis_resiko, rating_resiko = rating_resiko, status = status, dept = dept, unit = unit, user_name = user_name, user_email = user_email, role = user_role, evidence_cp = evidence_cp, evidence_cap = evidence_cap)
 
 def delete_evidence_cp():
-
-    id_rekomendasi  = request.args.get('id_rekomendasi')
-    id_evidence     = request.args.get('id_evidence')
-
+    id_rekomendasi = request.args.get('id_rekomendasi')
+    id_evidence = request.args.get('id_evidence')
     db = open_sai_session()
+    from application.cp_cap_ownership import resolve_cp_cap_rights
+    from application.evidence_required import reject_evidence
+
+    user_info = session.get('user') or {}
+    rek = orm.get_rekomendasi(db, id_rekomendasi)
+    rights = resolve_cp_cap_rights(db, orm, user_info.get('email'), user_info.get('role'), rek) if rek else {'can_edit_cp': False}
+    if not rights.get('can_edit_cp'):
+        db_gw.close(db)
+        return reject_evidence('Gagal! Hanya unit CP yang dapat menghapus evidence CP.')
+
     ev = db_gw.get(db, SaiParEvidenceCp, int(id_evidence)) if id_evidence else None
     if ev:
         db_gw.delete(db, ev)
     db_gw.commit(db)
     db_gw.close(db)
-    return http_resp.redirect_to('sai_routes.form_tanggapan_auditee', id_rekomendasi = id_rekomendasi)
+    return http_resp.redirect_to('sai_routes.form_tanggapan_auditee', id_rekomendasi=id_rekomendasi)
+
+
 def delete_evidence_cap():
-
-    id_rekomendasi  = request.args.get('id_rekomendasi')
-    id_evidence     = request.args.get('id_evidence')
-
+    id_rekomendasi = request.args.get('id_rekomendasi')
+    id_evidence = request.args.get('id_evidence')
     db = open_sai_session()
+    from application.cp_cap_ownership import resolve_cp_cap_rights
+    from application.evidence_required import reject_evidence
+
+    user_info = session.get('user') or {}
+    rek = orm.get_rekomendasi(db, id_rekomendasi)
+    rights = resolve_cp_cap_rights(db, orm, user_info.get('email'), user_info.get('role'), rek) if rek else {'can_edit_cap': False}
+    if not rights.get('can_edit_cap'):
+        db_gw.close(db)
+        return reject_evidence('Gagal! Hanya unit CAP yang dapat menghapus evidence CAP.')
+
     ev = db_gw.get(db, SaiParEvidenceCap, int(id_evidence)) if id_evidence else None
     if ev:
         db_gw.delete(db, ev)
     db_gw.commit(db)
     db_gw.close(db)
-    return http_resp.redirect_to('sai_routes.form_tanggapan_auditee', id_rekomendasi = id_rekomendasi)
+    return http_resp.redirect_to('sai_routes.form_tanggapan_auditee', id_rekomendasi=id_rekomendasi)
+
+
 def submit_auditee():
-
     db = open_sai_session()
+    from application.cp_cap_ownership import (
+        resolve_cp_cap_rights,
+        side_cp_complete,
+        side_cap_complete,
+    )
+    from application.evidence_required import reject_evidence
 
-    id_draft        = request.form.get('id_draft')
-    id_rekomendasi  = request.form.get('id_rekomendasi')
-    correction_plan = (request.form.get('correction_plan') or '').strip() or None
-    target_date_cp = request.form.get('target_date_cp')
-    corrective_action_plan = (request.form.get('corrective_action_plan') or '').strip() or None
-    target_date_cap = request.form.get('target_date_cap')
+    user_info = session.get('user') or {}
+    user_email = user_info.get('email')
+    user_role = user_info.get('role')
+
+    id_draft = request.form.get('id_draft')
+    id_rekomendasi = request.form.get('id_rekomendasi')
+    rek = orm.get_rekomendasi(db, id_rekomendasi)
+    if not rek:
+        db_gw.close(db)
+        return http_resp.redirect_to('sai_routes.draft_temuan_auditee')
+
+    rights = resolve_cp_cap_rights(db, orm, user_email, user_role, rek)
+    if not rights['can_edit_cp'] and not rights['can_edit_cap']:
+        db_gw.close(db)
+        return reject_evidence('Gagal! Unit Anda tidak berwenang submit CP/CAP pada rekomendasi ini.')
+
+    form_cp = (request.form.get('correction_plan') or '').strip() or None
+    form_td_cp = request.form.get('target_date_cp') or None
+    form_cap = (request.form.get('corrective_action_plan') or '').strip() or None
+    form_td_cap = request.form.get('target_date_cap') or None
     files_cp = request.files.getlist('evidence_cp')
     files_cap = request.files.getlist('evidence_cap')
     has_new_cp = any(f.filename for f in files_cp)
     has_new_cap = any(f.filename for f in files_cap)
-
     count_ev_cp = orm.count_evidence_cp(db, id_rekomendasi)
     count_ev_cap = orm.count_evidence_cap(db, id_rekomendasi)
 
-    is_cp_filled = correction_plan != '' and target_date_cp
-    is_cap_filled = corrective_action_plan != '' and target_date_cap
+    correction_plan = form_cp if rights['can_edit_cp'] else (rek.correction_plan or None)
+    target_date_cp = form_td_cp if rights['can_edit_cp'] else rek.target_date_cp
+    corrective_action_plan = form_cap if rights['can_edit_cap'] else (rek.corrective_action_plan or None)
+    target_date_cap = form_td_cap if rights['can_edit_cap'] else rek.target_date_cap
 
-    if not is_cp_filled and not is_cap_filled:
+    # Validasi sisi milik user
+    if rights['can_edit_cp']:
+        if not side_cp_complete(correction_plan, target_date_cp, count_ev_cp, has_new_cp):
+            db_gw.close(db)
+            return reject_evidence('Gagal! Unit CP wajib mengisi Correction Plan, target date, dan Evidence CP.')
+    if rights['can_edit_cap']:
+        if not side_cap_complete(corrective_action_plan, target_date_cap, count_ev_cap, has_new_cap):
+            db_gw.close(db)
+            return reject_evidence('Gagal! Unit CAP wajib mengisi Corrective Action Plan, target date, dan Evidence CAP.')
+
+    # Tolak jika mencoba mengisi sisi yang bukan miliknya (payload dimanipulasi)
+    if not rights['can_edit_cp'] and (form_cp or has_new_cp):
         db_gw.close(db)
-        from application.evidence_required import reject_evidence
-        return reject_evidence('Gagal! Isi minimal CP atau CAP beserta Evidence-nya.')
-    if is_cp_filled and (count_ev_cp == 0 and not has_new_cp):
+        return reject_evidence('Gagal! Anda tidak berwenang mengubah CP.')
+    if not rights['can_edit_cap'] and (form_cap or has_new_cap):
         db_gw.close(db)
-        from application.evidence_required import reject_evidence
-        return reject_evidence('Gagal! Evidence (CP) wajib diisi.')
-    if is_cap_filled and (count_ev_cap == 0 and not has_new_cap):
-        db_gw.close(db)
-        from application.evidence_required import reject_evidence
-        return reject_evidence('Gagal! Evidence (CAP) wajib diisi.')
-    final_cp_date = target_date_cp if target_date_cp else None
-    final_cap_date = target_date_cap if target_date_cap else None
+        return reject_evidence('Gagal! Anda tidak berwenang mengubah CAP.')
 
     update_data = text("""
         UPDATE sai_par_rekomendasi_draft
-        SET correction_plan = :cp, 
+        SET correction_plan = :cp,
             target_date_cp = :td_cp,
-            corrective_action_plan = :cap, 
+            corrective_action_plan = :cap,
             target_date_cap = :td_cap
         WHERE id_rekomendasi = :id_rekom
     """)
     db_gw.execute(db, update_data, {
-        "cp": correction_plan, "td_cp": final_cp_date,
-        "cap": corrective_action_plan, "td_cap": final_cap_date,
-        "id_rekom": id_rekomendasi
+        'cp': correction_plan,
+        'td_cp': target_date_cp if target_date_cp else None,
+        'cap': corrective_action_plan,
+        'td_cap': target_date_cap if target_date_cap else None,
+        'id_rekom': id_rekomendasi,
     })
 
-    evidence_files = {
-        'cp': files_cp,
-        'cap': files_cap
-    }
-
-    for key, files in evidence_files.items():
-        filetime = datetime.now().strftime('%Y%m%d%H%M%S')
-        for file in files:
+    filetime = datetime.now().strftime('%Y%m%d%H%M%S')
+    if rights['can_edit_cp']:
+        for file in files_cp:
             if file and file.filename != '':
-                filename = secure_filename(f"{filetime}-{file.filename}")
+                filename = secure_filename(f'{filetime}-{file.filename}')
                 filepath = os.path.join(Config.UPLOAD_FOLDER_SAI, filename)
                 file.save(filepath)
-                
-                table_name = "sai_par_evidence_cp" if key == 'cp' else "sai_par_evidence_cap"
-                db_gw.execute(db, text(f"INSERT INTO {table_name} (evidence, id_rekomendasi) VALUES (:f, :id)"), 
-                           {"f": filename, "id": id_rekomendasi})
+                db_gw.execute(
+                    db,
+                    text('INSERT INTO sai_par_evidence_cp (evidence, id_rekomendasi) VALUES (:f, :id)'),
+                    {'f': filename, 'id': id_rekomendasi},
+                )
+    if rights['can_edit_cap']:
+        for file in files_cap:
+            if file and file.filename != '':
+                filename = secure_filename(f'{filetime}-{file.filename}')
+                filepath = os.path.join(Config.UPLOAD_FOLDER_SAI, filename)
+                file.save(filepath)
+                db_gw.execute(
+                    db,
+                    text('INSERT INTO sai_par_evidence_cap (evidence, id_rekomendasi) VALUES (:f, :id)'),
+                    {'f': filename, 'id': id_rekomendasi},
+                )
 
-    # submit_auditee = text(f"update sai_par_rekomendasi_draft set status_rekomendasi = 'Submitted by Auditee' where id_rekomendasi = '{id_rekomendasi}'")
+    count_ev_cp = orm.count_evidence_cp(db, id_rekomendasi)
+    count_ev_cap = orm.count_evidence_cap(db, id_rekomendasi)
+    cp_needed = bool(rights['unit_cp'])
+    cap_needed = bool(rights['unit_cap'])
+    cp_ok = (not cp_needed) or side_cp_complete(correction_plan, target_date_cp, count_ev_cp, False)
+    cap_ok = (not cap_needed) or side_cap_complete(corrective_action_plan, target_date_cap, count_ev_cap, False)
 
-    submit_auditee = text("""
-        UPDATE sai_par_rekomendasi_draft 
-        SET status_rekomendasi = :status 
-        WHERE id_rekomendasi = :id_rekomendasi
-    """)
+    if cp_ok and cap_ok:
+        status = 'Submitted by Auditee' if APPROVAL_MODE == 'ON' else 'Tanggapan Approved'
+        db_gw.execute(db, text("""
+            UPDATE sai_par_rekomendasi_draft
+            SET status_rekomendasi = :status
+            WHERE id_rekomendasi = :id_rekomendasi
+        """), {'status': status, 'id_rekomendasi': id_rekomendasi})
+        db_gw.commit(db)
+        db_gw.close(db)
+        return http_resp.redirect_to('sai_routes.draft_temuan_auditee', id_draft=id_draft)
 
-    if APPROVAL_MODE == "ON":
-        status = "Submitted by Auditee"
-    else:
-        status = "Tanggapan Approved"
-
-    db_gw.execute(db, submit_auditee, {"status": status, "id_rekomendasi": id_rekomendasi})
-    # db_gw.execute(db, submit_auditee)
+    # Sisi user sudah valid & tersimpan, tapi sisi unit lain belum lengkap
     db_gw.commit(db)
     db_gw.close(db)
-
-    return http_resp.redirect_to('sai_routes.draft_temuan_auditee', id_draft = id_draft)
+    waiting = []
+    if cp_needed and not cp_ok:
+        waiting.append(f'CP oleh unit {rights["unit_cp"]}')
+    if cap_needed and not cap_ok:
+        waiting.append(f'CAP oleh unit {rights["unit_cap"]}')
+    wait_msg = ' dan '.join(waiting) if waiting else 'unit lain'
+    owned = []
+    if rights['can_edit_cp']:
+        owned.append('CP')
+    if rights['can_edit_cap']:
+        owned.append('CAP')
+    owned_msg = ' dan '.join(owned) if owned else 'data'
+    # 200 + alert + redirect: bukan error validasi sisi user
+    safe = (
+        f'{owned_msg} unit Anda sudah tersimpan. '
+        f'Status belum Submitted karena masih menunggu {wait_msg}.'
+    ).replace("'", "\\'")
+    return http_resp.raw(
+        f"<script>alert('{safe}'); window.location.href='/form_tanggapan_auditee?id_rekomendasi={id_rekomendasi}';</script>",
+        status=200,
+    )
 def form_review_auditee():
 
     if 'user' in session:
@@ -601,7 +712,7 @@ def draft_tindak_lanjut():
                                role=user_role)
 
 def form_tindak_lanjut_auditee():
-    
+
     if 'user' in session:
         user_info = session['user']
         user_name = user_info.get('name')
@@ -611,193 +722,325 @@ def form_tindak_lanjut_auditee():
     if 'user' not in session:
         return http_resp.redirect_to('home_routes.home')
     db = open_sai_session()
+    from application.cp_cap_ownership import resolve_cp_cap_rights
+    from application.evidence_required import require_existing_or_upload, reject_evidence
 
     if request.method == 'POST':
+        id_draft = request.form.get('id_draft')
+        id_rekomendasi = request.form.get('id_rekomendasi')
+        rek = orm.get_rekomendasi(db, id_rekomendasi)
+        if not rek:
+            db_gw.close(db)
+            return http_resp.redirect_to('sai_routes.draft_tindak_lanjut')
 
-        id_draft        = request.form.get('id_draft')
-        id_rekomendasi  = request.form.get('id_rekomendasi')
+        rights = resolve_cp_cap_rights(db, orm, user_email, user_role, rek)
+        if not rights['can_edit_cp'] and not rights['can_edit_cap']:
+            db_gw.close(db)
+            return reject_evidence('Gagal! Unit Anda tidak berwenang mengisi progress CP/CAP.')
 
-        from application.evidence_required import require_existing_or_upload, reject_evidence
-
-        update_progress_cp  = (request.form.get('update_progress_cp') or '').strip()
-        update_progress_cap  = (request.form.get('update_progress_cap') or '').strip()
-        evidence_cp  = request.files.getlist('evidence_cp')
-        evidence_cap  = request.files.getlist('evidence_cap')
+        update_progress_cp = (request.form.get('update_progress_cp') or '').strip()
+        update_progress_cap = (request.form.get('update_progress_cap') or '').strip()
+        evidence_cp = request.files.getlist('evidence_cp')
+        evidence_cap = request.files.getlist('evidence_cap')
         count_ev_cp = orm.count_evidence_cp_close(db, id_rekomendasi)
         count_ev_cap = orm.count_evidence_cap_close(db, id_rekomendasi)
 
-        if update_progress_cp:
+        if not rights['can_edit_cp']:
+            update_progress_cp = ''
+            evidence_cp = []
+        if not rights['can_edit_cap']:
+            update_progress_cap = ''
+            evidence_cap = []
+
+        if rights['can_edit_cp'] and update_progress_cp:
             bad = require_existing_or_upload(count_ev_cp, evidence_cp, 'Gagal! Evidence (CP) wajib diisi.')
             if bad:
                 db_gw.close(db)
                 return bad
-        if update_progress_cap:
+        if rights['can_edit_cap'] and update_progress_cap:
             bad = require_existing_or_upload(count_ev_cap, evidence_cap, 'Gagal! Evidence (CAP) wajib diisi.')
             if bad:
                 db_gw.close(db)
                 return bad
 
-        if update_progress_cp:
-            update_rekomendasi_cp = text(f"insert into sai_par_progress_rekomendasi_cp (progress, id_rekomendasi, id_draft) \
-                                    values('{update_progress_cp}', '{id_rekomendasi}', '{id_draft}')")
-            db_gw.execute(db, update_rekomendasi_cp)
+        if rights['can_edit_cp'] and update_progress_cp:
+            db_gw.execute(db, text(
+                "insert into sai_par_progress_rekomendasi_cp (progress, id_rekomendasi, id_draft) "
+                "values(:p, :idr, :idd)"
+            ), {'p': update_progress_cp, 'idr': id_rekomendasi, 'idd': id_draft})
 
-        if update_progress_cap:
-            update_rekomendasi_cap = text(f"insert into sai_par_progress_rekomendasi_cap (progress, id_rekomendasi, id_draft) \
-                                    values('{update_progress_cap}', '{id_rekomendasi}', '{id_draft}')")
-            db_gw.execute(db, update_rekomendasi_cap)
+        if rights['can_edit_cap'] and update_progress_cap:
+            db_gw.execute(db, text(
+                "insert into sai_par_progress_rekomendasi_cap (progress, id_rekomendasi, id_draft) "
+                "values(:p, :idr, :idd)"
+            ), {'p': update_progress_cap, 'idr': id_rekomendasi, 'idd': id_draft})
 
         filetime = str(datetime.now().strftime('%Y%m%d%H%M%S'))
-
-        for file in evidence_cp:
-            if file.filename != '':
-                filename = secure_filename(filetime + '-' + file.filename)
-                filepath = os.path.join(Config.UPLOAD_FOLDER_SAI, filename)
-                file.save(filepath)
-                db_gw.add(db, SaiParEvidenceCpClose(evidence=filename, id_rekomendasi=id_rekomendasi))
-
-        for file in evidence_cap:
-            if file.filename != '':
-                filename = secure_filename(filetime + '-' + file.filename)
-                filepath = os.path.join(Config.UPLOAD_FOLDER_SAI, filename)
-                file.save(filepath)
-                db_gw.add(db, SaiParEvidenceCapClose(evidence=filename, id_rekomendasi=id_rekomendasi))
+        if rights['can_edit_cp']:
+            for file in evidence_cp:
+                if file.filename != '':
+                    filename = secure_filename(filetime + '-' + file.filename)
+                    filepath = os.path.join(Config.UPLOAD_FOLDER_SAI, filename)
+                    file.save(filepath)
+                    db_gw.add(db, SaiParEvidenceCpClose(evidence=filename, id_rekomendasi=id_rekomendasi))
+        if rights['can_edit_cap']:
+            for file in evidence_cap:
+                if file.filename != '':
+                    filename = secure_filename(filetime + '-' + file.filename)
+                    filepath = os.path.join(Config.UPLOAD_FOLDER_SAI, filename)
+                    file.save(filepath)
+                    db_gw.add(db, SaiParEvidenceCapClose(evidence=filename, id_rekomendasi=id_rekomendasi))
 
         db_gw.commit(db)
+        db_gw.close(db)
+        return http_resp.redirect_to('sai_routes.form_tindak_lanjut_auditee', id_rekomendasi=id_rekomendasi)
 
-        return http_resp.redirect_to('sai_routes.form_tindak_lanjut_auditee', id_rekomendasi = id_rekomendasi)
-    else :
+    id_rekomendasi = request.args.get('id_rekomendasi')
+    rek_obj = orm.get_rekomendasi(db, id_rekomendasi)
+    rekomendasi = [rek_obj] if rek_obj else []
+    if not rekomendasi:
+        db_gw.close(db)
+        return http_resp.redirect_to('sai_routes.draft_tindak_lanjut')
 
-        id_rekomendasi = request.args.get('id_rekomendasi')
-        rek_obj = orm.get_rekomendasi(db, id_rekomendasi)
-        rekomendasi = [rek_obj] if rek_obj else []
+    rights = resolve_cp_cap_rights(db, orm, user_email, user_role, rek_obj)
+    id_draft = rekomendasi[0][12]
 
-        id_draft = rekomendasi[0][12]
-
-        evidence = orm.list_evidence_draft(db, id_draft)
-        draft_obj = orm.get_draft(db, id_draft)
-        draft = [draft_obj] if draft_obj else []
-        kategori_isu = orm.list_kategori_isu(db)
-        jenis_resiko = orm.list_jenis_resiko(db)
-        rating_resiko = orm.list_rating_resiko(db)
-        status = orm.list_status(db)
-        dept = orm.list_departement(db)
-        unit = orm.list_unit(db)
-        progress_cp = orm.list_progress_cp(db, id_rekomendasi)
-        progress_cap = orm.list_progress_cap(db, id_rekomendasi)
-
-        evidence_cp = sorted(orm.list_evidence_cp_close(db, id_rekomendasi), key=lambda r: r.id_evidence or 0, reverse=True)
-        evidence_cap = sorted(orm.list_evidence_cap_close(db, id_rekomendasi), key=lambda r: r.id_evidence or 0, reverse=True)
-        len_progress_cp     = len(progress_cp)
-        len_progress_cap    = len(progress_cap)
-        return http_resp.template('/menu_sai/form_tindak_lanjut_auditee.html', id_draft = id_draft, id_rekomendasi = id_rekomendasi, rekomendasi = rekomendasi, draft = draft, evidence = evidence, kategori_isu = kategori_isu, jenis_resiko = jenis_resiko, rating_resiko = rating_resiko, status = status, dept = dept, unit = unit, progress_cp = progress_cp, progress_cap = progress_cap, user_name = user_name, user_email = user_email, role = user_role,  len_progress_cp = len_progress_cp, len_progress_cap = len_progress_cap, evidence_cp = evidence_cp, evidence_cap = evidence_cap)
+    evidence = orm.list_evidence_draft(db, id_draft)
+    draft_obj = orm.get_draft(db, id_draft)
+    draft = [draft_obj] if draft_obj else []
+    kategori_isu = orm.list_kategori_isu(db)
+    jenis_resiko = orm.list_jenis_resiko(db)
+    rating_resiko = orm.list_rating_resiko(db)
+    status = orm.list_status(db)
+    dept = orm.list_departement(db)
+    unit = orm.list_unit(db)
+    progress_cp = orm.list_progress_cp(db, id_rekomendasi)
+    progress_cap = orm.list_progress_cap(db, id_rekomendasi)
+    evidence_cp = sorted(orm.list_evidence_cp_close(db, id_rekomendasi), key=lambda r: r.id_evidence or 0, reverse=True)
+    evidence_cap = sorted(orm.list_evidence_cap_close(db, id_rekomendasi), key=lambda r: r.id_evidence or 0, reverse=True)
+    len_progress_cp = len(progress_cp)
+    len_progress_cap = len(progress_cap)
+    resp = http_resp.template(
+        '/menu_sai/form_tindak_lanjut_auditee.html',
+        id_draft=id_draft,
+        id_rekomendasi=id_rekomendasi,
+        rekomendasi=rekomendasi,
+        draft=draft,
+        evidence=evidence,
+        kategori_isu=kategori_isu,
+        jenis_resiko=jenis_resiko,
+        rating_resiko=rating_resiko,
+        status=status,
+        dept=dept,
+        unit=unit,
+        progress_cp=progress_cp,
+        progress_cap=progress_cap,
+        user_name=user_name,
+        user_email=user_email,
+        role=user_role,
+        len_progress_cp=len_progress_cp,
+        len_progress_cap=len_progress_cap,
+        evidence_cp=evidence_cp,
+        evidence_cap=evidence_cap,
+        can_edit_cp=rights['can_edit_cp'],
+        can_edit_cap=rights['can_edit_cap'],
+        user_unit=rights['user_unit'],
+    )
+    db_gw.close(db)
+    return resp
 
 def delete_evidence_cp_close():
-
-    if 'user' in session:
-        user_info = session['user']
-        user_name = user_info.get('name')
-        user_email = user_info.get('email')
-        user_role = user_info.get('role')
-    else:
+    if 'user' not in session:
         return http_resp.redirect_to('home_routes.home')
-    id_rekomendasi  = request.args.get('id_rekomendasi')
-    id_evidence     = request.args.get('id_evidence')
-
+    user_info = session['user']
+    id_rekomendasi = request.args.get('id_rekomendasi')
+    id_evidence = request.args.get('id_evidence')
     db = open_sai_session()
+    from application.cp_cap_ownership import resolve_cp_cap_rights
+    from application.evidence_required import reject_evidence
+
+    rek = orm.get_rekomendasi(db, id_rekomendasi)
+    rights = resolve_cp_cap_rights(db, orm, user_info.get('email'), user_info.get('role'), rek) if rek else {'can_edit_cp': False}
+    if not rights.get('can_edit_cp'):
+        db_gw.close(db)
+        return reject_evidence('Gagal! Hanya unit CP yang dapat menghapus evidence CP.')
+
     ev = db_gw.get(db, SaiParEvidenceCpClose, int(id_evidence)) if id_evidence else None
     if ev:
         db_gw.delete(db, ev)
     db_gw.commit(db)
     db_gw.close(db)
-    return http_resp.redirect_to('sai_routes.form_tindak_lanjut_auditee', id_rekomendasi = id_rekomendasi)
+    return http_resp.redirect_to('sai_routes.form_tindak_lanjut_auditee', id_rekomendasi=id_rekomendasi)
+
+
 def delete_evidence_cap_close():
-
-    if 'user' in session:
-        user_info = session['user']
-        user_name = user_info.get('name')
-        user_email = user_info.get('email')
-        user_role = user_info.get('role')
-    else:
+    if 'user' not in session:
         return http_resp.redirect_to('home_routes.home')
-    id_rekomendasi  = request.args.get('id_rekomendasi')
-    id_evidence     = request.args.get('id_evidence')
-
+    user_info = session['user']
+    id_rekomendasi = request.args.get('id_rekomendasi')
+    id_evidence = request.args.get('id_evidence')
     db = open_sai_session()
+    from application.cp_cap_ownership import resolve_cp_cap_rights
+    from application.evidence_required import reject_evidence
+
+    rek = orm.get_rekomendasi(db, id_rekomendasi)
+    rights = resolve_cp_cap_rights(db, orm, user_info.get('email'), user_info.get('role'), rek) if rek else {'can_edit_cap': False}
+    if not rights.get('can_edit_cap'):
+        db_gw.close(db)
+        return reject_evidence('Gagal! Hanya unit CAP yang dapat menghapus evidence CAP.')
+
     ev = db_gw.get(db, SaiParEvidenceCapClose, int(id_evidence)) if id_evidence else None
     if ev:
         db_gw.delete(db, ev)
     db_gw.commit(db)
     db_gw.close(db)
-    return http_resp.redirect_to('sai_routes.form_tindak_lanjut_auditee', id_rekomendasi = id_rekomendasi)
+    return http_resp.redirect_to('sai_routes.form_tindak_lanjut_auditee', id_rekomendasi=id_rekomendasi)
+
+
 def submit_tindak_lanjut():
-
-    if 'user' in session:
-        user_info = session['user']
-        user_name = user_info.get('name')
-        user_email = user_info.get('email')
-        user_role = user_info.get('role')
-    else:
+    if 'user' not in session:
         return http_resp.redirect_to('home_routes.home')
+    user_info = session['user']
+    user_email = user_info.get('email')
+    user_role = user_info.get('role')
     db = open_sai_session()
+    from application.cp_cap_ownership import resolve_cp_cap_rights, progress_side_complete
+    from application.evidence_required import reject_evidence
 
-    id_draft        = request.form.get('id_draft')
-    id_rekomendasi  = request.form.get('id_rekomendasi')
+    id_draft = request.form.get('id_draft')
+    id_rekomendasi = request.form.get('id_rekomendasi')
+    rek = orm.get_rekomendasi(db, id_rekomendasi)
+    if not rek:
+        db_gw.close(db)
+        return http_resp.redirect_to('sai_routes.draft_tindak_lanjut')
 
-    update_progress_cp = (request.form.get('update_progress_cp') or '').strip() or None
-    update_progress_cap = (request.form.get('update_progress_cap') or '').strip() or None
+    rights = resolve_cp_cap_rights(db, orm, user_email, user_role, rek)
+    if not rights['can_edit_cp'] and not rights['can_edit_cap']:
+        db_gw.close(db)
+        return reject_evidence('Gagal! Unit Anda tidak berwenang submit tindak lanjut CP/CAP.')
 
+    form_cp = (request.form.get('update_progress_cp') or '').strip() or None
+    form_cap = (request.form.get('update_progress_cap') or '').strip() or None
     files_cp = request.files.getlist('evidence_cp')
     files_cap = request.files.getlist('evidence_cap')
+
+    # Abaikan payload sisi yang bukan milik unit (antisipasi field bocor dari JS/UI)
+    if not rights['can_edit_cp']:
+        form_cp = None
+        files_cp = []
+    if not rights['can_edit_cap']:
+        form_cap = None
+        files_cap = []
+
     has_new_cp = any(f.filename for f in files_cp)
     has_new_cap = any(f.filename for f in files_cap)
+    count_ev_cp = orm.count_evidence_cp_close(db, id_rekomendasi)
+    count_ev_cap = orm.count_evidence_cap_close(db, id_rekomendasi)
+    progress_cp_rows = orm.list_progress_cp(db, id_rekomendasi)
+    progress_cap_rows = orm.list_progress_cap(db, id_rekomendasi)
+
+    def _progress_text(rows):
+        if not rows:
+            return ''
+        row = rows[0]
+        val = getattr(row, 'progress', None)
+        if val is None and hasattr(row, '__getitem__'):
+            # kolom: id_progress, id_draft, id_rekomendasi, progress
+            try:
+                val = row[3]
+            except Exception:
+                val = ''
+        return (str(val).strip() if val is not None else '')
+
+    existing_cp = _progress_text(progress_cp_rows)
+    existing_cap = _progress_text(progress_cap_rows)
+    update_progress_cp = form_cp if rights['can_edit_cp'] else None
+    update_progress_cap = form_cap if rights['can_edit_cap'] else None
+
+    if rights['can_edit_cp']:
+        check_cp = update_progress_cp or existing_cp
+        if not progress_side_complete(check_cp, count_ev_cp, has_new_cp):
+            db_gw.close(db)
+            return reject_evidence('Gagal! Unit CP wajib mengisi progress CP dan Evidence CP.')
+
+    if rights['can_edit_cap']:
+        check_cap = update_progress_cap or existing_cap
+        if not progress_side_complete(check_cap, count_ev_cap, has_new_cap):
+            db_gw.close(db)
+            return reject_evidence('Gagal! Unit CAP wajib mengisi progress CAP dan Evidence CAP.')
+
+    if rights['can_edit_cp'] and update_progress_cp:
+        db_gw.add(db, SaiParProgressRekomendasiCp(
+            progress=update_progress_cp, id_rekomendasi=id_rekomendasi, id_draft=id_draft,
+        ))
+    if rights['can_edit_cap'] and update_progress_cap:
+        db_gw.add(db, SaiParProgressRekomendasiCap(
+            progress=update_progress_cap, id_rekomendasi=id_rekomendasi, id_draft=id_draft,
+        ))
+
+    filetime = str(datetime.now().strftime('%Y%m%d%H%M%S'))
+    if rights['can_edit_cp']:
+        for file in files_cp:
+            if file and file.filename != '':
+                filename = secure_filename(filetime + '-' + file.filename)
+                file.save(os.path.join(Config.UPLOAD_FOLDER_SAI, filename))
+                db_gw.add(db, SaiParEvidenceCpClose(evidence=filename, id_rekomendasi=id_rekomendasi))
+    if rights['can_edit_cap']:
+        for file in files_cap:
+            if file and file.filename != '':
+                filename = secure_filename(filetime + '-' + file.filename)
+                file.save(os.path.join(Config.UPLOAD_FOLDER_SAI, filename))
+                db_gw.add(db, SaiParEvidenceCapClose(evidence=filename, id_rekomendasi=id_rekomendasi))
+
+    db_gw.flush(db) if hasattr(db_gw, 'flush') else None
+    try:
+        db.flush()
+    except Exception:
+        pass
 
     count_ev_cp = orm.count_evidence_cp_close(db, id_rekomendasi)
     count_ev_cap = orm.count_evidence_cap_close(db, id_rekomendasi)
+    progress_cp_rows = orm.list_progress_cp(db, id_rekomendasi)
+    progress_cap_rows = orm.list_progress_cap(db, id_rekomendasi)
+    cp_needed = bool(rights['unit_cp'])
+    cap_needed = bool(rights['unit_cap'])
+    cp_text = _progress_text(progress_cp_rows) or (update_progress_cp or '')
+    cap_text = _progress_text(progress_cap_rows) or (update_progress_cap or '')
+    # hitung juga file baru di request yang baru diupload (sebelum commit count sudah include via flush)
+    cp_ok = (not cp_needed) or progress_side_complete(cp_text, count_ev_cp, False)
+    cap_ok = (not cap_needed) or progress_side_complete(cap_text, count_ev_cap, False)
 
-    # Salah satu wajib diisi
-    if not update_progress_cp and not update_progress_cap:
+    if cp_ok and cap_ok:
+        db_gw.execute(db, text(
+            "update sai_par_rekomendasi_draft set status_rekomendasi = 'Tindak Lanjut Submitted' "
+            "where id_rekomendasi = :id"
+        ), {'id': id_rekomendasi})
+        db_gw.commit(db)
         db_gw.close(db)
-        from application.evidence_required import reject_evidence
-        return reject_evidence('Gagal! Isi minimal progress CP atau CAP beserta Evidence-nya.')
-    # Jika CP diisi, Evidence CP wajib ada (baru atau lama)
-    if update_progress_cp and (count_ev_cp == 0 and not has_new_cp):
-        db_gw.close(db)
-        from application.evidence_required import reject_evidence
-        return reject_evidence('Gagal! Evidence (CP) wajib diisi.')
-    # Jika CAP diisi, Evidence CAP wajib ada (baru atau lama)
-    if update_progress_cap and (count_ev_cap == 0 and not has_new_cap):
-        db_gw.close(db)
-        from application.evidence_required import reject_evidence
-        return reject_evidence('Gagal! Evidence (CAP) wajib diisi.')
-    if update_progress_cp:
-        db_gw.add(db, SaiParProgressRekomendasiCp(progress=update_progress_cp, id_rekomendasi=id_rekomendasi, id_draft=id_draft))
+        return http_resp.redirect_to('sai_routes.draft_tindak_lanjut', id_draft=id_draft)
 
-    if update_progress_cap:
-        db_gw.add(db, SaiParProgressRekomendasiCap(progress=update_progress_cap, id_rekomendasi=id_rekomendasi, id_draft=id_draft))
-
-    filetime    = str(datetime.now().strftime('%Y%m%d%H%M%S'))
-
-    # Upload Evidence CP
-    for file in files_cp:
-        if file and file.filename != '':
-            filename = secure_filename(filetime + '-' + file.filename)
-            file.save(os.path.join(Config.UPLOAD_FOLDER_SAI, filename))
-            db_gw.add(db, SaiParEvidenceCpClose(evidence=filename, id_rekomendasi=id_rekomendasi))
-
-    # Upload Evidence CAP
-    for file in files_cap:
-        if file and file.filename != '':
-            filename = secure_filename(filetime + '-' + file.filename)
-            file.save(os.path.join(Config.UPLOAD_FOLDER_SAI, filename))
-            db_gw.add(db, SaiParEvidenceCapClose(evidence=filename, id_rekomendasi=id_rekomendasi))
-
-    submit_query = text(f"update sai_par_rekomendasi_draft set status_rekomendasi = 'Tindak Lanjut Submitted' where id_rekomendasi = '{id_rekomendasi}'")
-    db_gw.execute(db, submit_query)
     db_gw.commit(db)
     db_gw.close(db)
-
-    return http_resp.redirect_to('sai_routes.draft_tindak_lanjut', id_draft = id_draft)
+    waiting = []
+    if cp_needed and not cp_ok:
+        waiting.append(f'CP oleh unit {rights["unit_cp"]}')
+    if cap_needed and not cap_ok:
+        waiting.append(f'CAP oleh unit {rights["unit_cap"]}')
+    wait_msg = ' dan '.join(waiting) if waiting else 'unit lain'
+    owned = []
+    if rights['can_edit_cp']:
+        owned.append('CP')
+    if rights['can_edit_cap']:
+        owned.append('CAP')
+    owned_msg = ' dan '.join(owned) if owned else 'Progress'
+    safe = (
+        f'{owned_msg} unit Anda sudah tersimpan. '
+        f'Status belum Submitted karena masih menunggu {wait_msg}.'
+    ).replace("'", "\\'")
+    return http_resp.raw(
+        f"<script>alert('{safe}'); window.location.href='/form_tindak_lanjut_auditee?id_rekomendasi={id_rekomendasi}';</script>",
+        status=200,
+    )
 def form_review_tindak_lanjut():
 
     if 'user' in session:
